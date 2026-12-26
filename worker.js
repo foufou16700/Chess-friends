@@ -1,6 +1,7 @@
 const HTML = String.raw`<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#3a1c71">
 <title>شطرنج الأصدقاء</title>
 <style>
 body{margin:0;background:#0f1b24;color:#eef;font-family:system-ui,sans-serif;padding:12px}
@@ -72,6 +73,7 @@ body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
 <select id="country" aria-label="البلد"></select>
 <div class="row me"><label class="ph">📷 صورتك<input id="photo" type="file" accept="image/*" hidden></label><input id="rating" type="number" inputmode="numeric" min="100" max="3000" aria-label="التقييم"></div>
 <div id="level"></div>
+<button id="install" type="button" style="width:100%">📲 تثبيت التطبيق</button>
 <div id="status">جاري الاتصال...</div>
 <div class="pl" id="top"><b></b><small></small></div>
 <select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
@@ -89,7 +91,16 @@ body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 const $ = function (id) { return document.getElementById(id); };
 let room = new URLSearchParams(location.search).get("room");
+if (!room && location.search === "?app=1" && localStorage.getItem("room")) { room = localStorage.getItem("room"); history.replaceState(null, "", "?room=" + room); }
 if (!room) { room = crypto.randomUUID().slice(0, 8); history.replaceState(null, "", "?room=" + room); }
+localStorage.setItem("room", room);
+let prompt_ = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); prompt_ = e; });
+$("install").onclick = function () {
+  if (prompt_) { prompt_.prompt(); prompt_ = null; }
+  else alert("من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية");
+};
+if (matchMedia("(display-mode: standalone)").matches) $("install").style.display = "none";
 let pid = localStorage.getItem("pid");
 if (!pid) { pid = crypto.randomUUID(); localStorage.setItem("pid", pid); }
 $("name").value = localStorage.getItem("name") || "";
@@ -250,9 +261,22 @@ $("invite").onclick = function () {
 connect();
 </script></body></html>`;
 
+const ICONS = { "/icon-192.png": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEVLLG7/4GZbBwI5AAABwUlEQVR42u2WP0vDUBTFT9IHzSD0jSKowcnRUcEhgx/I0UHwdevmVxA/SRF3v0LbyTEFhSIxxyFV0+QebdXBIXdJyo9zbt+fe2+ALrrooosfha//iGvvhwqcKatSASorSBAs0AtC2pvgamxaeZUjEcA5jG1FrKwivY7M/rsMNJcSkfZeEcBY7VWqgLdPgywsRdSQx/WXoUxuLaRP8mFiKBIAC28AD2AnMUAKgM5KPgN8MEB2C2zdWYoAxFPr4vZJDj693tNFJQBcnLRAFae7rRzVcw+GIgEwsMBR+zZWl4Qki0t1/8YCxDMBIlmDc5Gc10EojpVVkQmQKkWZCuBbiuWe0QtFIpvMSAAnFa4Jkua+y37QtJqt3fp8VeqRtJpboFTd57XeSN9Bel89F6FVOMCLZUUATxbIANwAOM1aXRQcWYqQYGZOnOE5Jmn9nsS1os3qNeU+ziHEZhPdL9kjyemkYZWXy0biG2DxXG6b5/GSF+nKAPvYkoPHzO6wvSFJMs9FTeWL1kG5b2ZUWH+qpQpkX8xaAImzmiXUmNhsnseNylnvC2Az4MxG/Lc5fg9WBiRJlmtbFRvn6KKLLrr45/EGtEF+QdFuYuYAAAAASUVORK5CYII=", "/icon-512.png": "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAQMAAADOtka5AAAABlBMVEVLLG7/4GZbBwI5AAAFf0lEQVR42u1aO3LjRhDtaU6tEGyZCBW4ijiCA+eEfZK9iecouokROHDoI6A2cghXKcBugWgHwo/i/JsfbVW/SKKgx/6+6RkMgEAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAjsKIJPoP/Pv3IJfue6QEwLdmB4BBpqZgyg4hEUUPIIynAhhFzQXAJmGqvwF4QeUGwXzGNjABAsxSBBlUnwEwAAtPkuKLMUYx72HQDAgajLjcFnAIAurIoughK5aVQGAHpOHdTcQqoAYAj3Mzr//ZlrgeYSIACMHALFs6C+QjsbLkENQOF+R8aiFCIouQRxmcDQeDPmE+gruMAjwCh61yPN7MWQb4G6QgyKsKq5CFoAMFAC5Mr62/99AXjJzM6OJjSZFoxpLWUbcif03ErMlfVFj3bsXjBcgi9cgpJLUHAJPnEJAk3pzNJawqrJKURFC9osFzA2DRiu4CKLoFiVReeNefMP/wYShaGV9edAHoN1cNpmNGdCKU2eKC1V0B388zaG6rfo/HnE0Me69+cx3Ezf/c9gqBCR/HnEsIqYyIHvDIe1GeHgXZ0iVLnzFgKGZ8Te29AYHJXrIeI4ylaIw9MkSIqGrBj8NX1vSRmjnCIa5kz0cKQcC17nQH6C1lcI6Pq0mwOpIKMb9XY2Mn38/mXGE9EqCc3OtzSgoxU2LVSNvkpChyZvpvxn8lWSKwvD+hcNRqcSVOePNJhuQb/VxzY5jfWZKBmfJvln5YmuS9Ykohae1gHhyaNJMY1WDh5NwoixqBiZuzZNnlJE54fF5ldTPGLfWG5C0ujMY6C5ktpEQ3dE3TohEDV7SrfgaWtMnx6DfX8eDsPLwuBWxSgCXylGEWjP9jGKAD21HJlgw3NBQVPwLDDuUS/ShZbZjXWHPIKKe45U9ootKIZFUAxcSRud3RRHoLlBRHIm4vYvaaZmMCXTAmc33aedAaDVKQTaN/7nWVB1+Ng0etrxXhYUgyuTt7Hgsuq0s5/vFQN3P9/LAq6ognKeiKF/wtsIAtMF49o33S2ItUtR7pfGDhMIqoQFPtqCnklQurZ+twlibR2XDcuCgh3EkUmgIeUchC4xKMf2N/oaiUvT2NcMQgSUw2yvOceQg5HZ44+6LlEMEQwRxWjb+S7o5x/Msc+yoA9tWhLaWUcTbJ/8jyuq7bptyiPA0KMYEI8mR+b2RO1xyt5yntXuxxQXLK3rmBTRKuGnpRkz7+a9ztEfM4ViSdmw9HDp0HW0BmDJfl/lWdBcmJJIsBjb1qG9p61DarL8mLrpevOdFPCa6Xve4k0jwB/zcex6jcB+RO//ipeo/bfVgulb9+viGG+Bgul99undPdcy2gW1GFwF53VHDJ6nNaHOTGPTTpJugtFG64J8tK6IRWoau/O7B/ETilkkPWI5RO96XIaGBjtBs6woVexh0DkORER/Es0dMb86HVIIxiON22sQTgJ0SOpYwxi1dKNjJhgAhvdOR4vDjohaom7Ti0RkDmOsBae3JHTwi32xCJtlAH4DaKPGa7RXENkaWEUT/AMjANQ7yLXgFV4RKK7yrAQn0wGM7+7K1ilz4kur1/fGOd34td68N/arIjp2CQW8KMPbfJvI81rXVvfbRRKGNAv+fq9nFaTieL7xa3fWjZ//ri4PxLSAeeHZ8pcxkYB96buIO4mJeWXqGS8iX5nmuXDtMqDOPmVhShmU1zxYCD6nuQTAJSi4BCWXoLo0ybBjUKQQ1FwXzKPTqODRFuAtLLBe5UBmL90uBsX1Lbj364Hy4UGMfhhj9QQcJ4r3deGuBPWP78IHJVA/vAudpFEIrkNgPqIL8Ye1O0qyoJE6+AAE7d0sEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIODif130ErMO8d6RAAAAAElFTkSuQmCC" };
+const MANIFEST = JSON.stringify({
+  name: "شطرنج الأصدقاء", short_name: "شطرنج", start_url: "/?app=1", scope: "/", display: "standalone", dir: "rtl", lang: "ar",
+  background_color: "#3a1c71", theme_color: "#3a1c71",
+  icons: [192, 512].map((n) => ({ src: "/icon-" + n + ".png", sizes: n + "x" + n, type: "image/png" })),
+});
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/manifest.json") {
+      return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
+    }
+    if (ICONS[url.pathname]) {
+      return new Response(Uint8Array.from(atob(ICONS[url.pathname]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": "image/png" } });
+    }
     if (url.pathname === "/ws") {
       const room = url.searchParams.get("room") || "";
       if (request.headers.get("Upgrade") !== "websocket" || !/^[a-z0-9-]{4,40}$/i.test(room)) {
