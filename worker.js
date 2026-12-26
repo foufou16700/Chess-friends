@@ -45,21 +45,36 @@ input{background:#ffffff1c;border-color:#ffffff55}input::placeholder{color:#e6e0
 #emojis{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
 #emojis button{background:#ffffff22;font-size:24px;padding:6px 9px}
 .sq{font-size:min(10.6vw,68px)}
-.sq svg{width:92%;height:92%;pointer-events:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.2}
-.sq svg.w{fill:#fff;stroke:#111}
-.sq svg.b{fill:#1b1b1f;stroke:#000}
-.sq svg.b path+path,.sq svg.b circle+path{stroke:#fff;stroke-width:1.2}
+.sq span{pointer-events:none}
+.sq span.w{color:#fff;-webkit-text-stroke:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 4px #0008}
+.sq span.b{color:#0d0d0d;text-shadow:0 0 2px #fff8,0 3px 4px #0006}
+.l{background:#f0e2c8}.d{background:#7b4b2a}.last{background:#d8c25a}.sel{background:#7fbf7f}.chk{background:#d9534f}
+#board{border-color:#3e2414}
+#country{width:100%;padding:10px;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
+body.big main>*:not(#board):not(#full):not(#promo){display:none}
+body.big{padding:0}
+body.big main{max-width:none;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
+body.big #board{margin:0;width:min(100vw,calc(100vh - 60px));border-width:2px;border-radius:0}
+body.big #board .sq{font-size:min(10.8vw,calc((100vh - 60px) / 9.5))}
+body.big #full{margin-top:10px}
 .sq i{pointer-events:none}
+.ph{background:#ffffff22;border-radius:10px;padding:10px;cursor:pointer;white-space:nowrap}
+#level{text-align:center;color:#ffe066}
+.pl b{display:flex;align-items:center;gap:6px;min-width:0}.pl img{width:38px;height:38px;border-radius:50%;object-fit:cover}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">🤝 دعوة صديق</button></div>
+<select id="country" aria-label="البلد"></select>
+<div class="row me"><label class="ph">📷 صورتك<input id="photo" type="file" accept="image/*" hidden></label><input id="rating" type="number" inputmode="numeric" min="100" max="3000" aria-label="التقييم"></div>
+<div id="level"></div>
 <div id="status">جاري الاتصال...</div>
 <div class="pl" id="top"><b></b><small></small></div>
 <div id="board"></div>
 <div class="pl" id="bot"><b></b><small></small></div>
 <div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
+<button id="full" type="button">⛶ تكبير الرقعة</button>
 <div id="moves"></div>
-<div class="row"><button id="reset">🔄 مباراة جديدة</button><button id="full">⛶ ملء الشاشة</button></div>
+<div class="row"><button id="reset">🔄 مباراة جديدة</button></div>
 <div id="emojis"></div>
 <div id="log"></div>
 <form class="row" id="chat"><input id="msg" maxlength="300" placeholder="اكتب رسالة..."><button>📨 إرسال</button></form>
@@ -72,21 +87,18 @@ if (!room) { room = crypto.randomUUID().slice(0, 8); history.replaceState(null, 
 let pid = localStorage.getItem("pid");
 if (!pid) { pid = crypto.randomUUID(); localStorage.setItem("pid", pid); }
 $("name").value = localStorage.getItem("name") || "";
-$("name").onchange = function () { localStorage.setItem("name", $("name").value); send({ type: "name", name: $("name").value.trim() }); };
+$("name").onchange = function () { localStorage.setItem("name", $("name").value); sendProfile(); };
+const regions = new Intl.DisplayNames(["ar"], { type: "region" });
+function flag(c) { return String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)); }
+$("country").add(new Option("🌍 اختر بلدك", ""));
+"AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW".split(" ").map(function (c) { return { c: c, n: regions.of(c) }; })
+  .sort(function (a, b) { return a.n.localeCompare(b.n, "ar"); })
+  .forEach(function (x) { $("country").add(new Option(flag(x.c) + " " + x.n, flag(x.c))); });
+$("country").value = localStorage.getItem("country") || "";
+function myName() { const n = $("name").value.trim(), f = $("country").value; return f ? f + " " + (n || "لاعب") : n; }
+$("country").onchange = function () { localStorage.setItem("country", $("country").value); sendProfile(); };
 const game = new Chess();
 const icons = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
-const base = '<path d="M9 42h27v-5H9z"/>';
-const shapes = {
-  p: '<path d="M13 37c1-9 6-11 7-16h5c1 5 6 7 7 16z"/><circle cx="22.5" cy="15" r="7"/>',
-  r: '<path d="M13 37l2-19h15l2 19z"/><path d="M11 18V6h5v5h4V6h5v5h4V6h5v12z"/>',
-  n: '<path d="M13 37c0-9 7-12 9-17l-8 5-6-4 9-11 3-6 4 5c8 2 11 10 10 28z"/><circle cx="21" cy="13" r="1.6"/>',
-  b: '<path d="M14 37c1-6 4-7 4-10-7-6-3-15 4.5-19C30 12 34 21 27 27c0 3 3 4 4 10z"/><circle cx="22.5" cy="5.5" r="3"/><path d="M22.5 14v9M18 18.5h9"/>',
-  q: '<path d="M13 37l-6-25 8 11 2-16 5.5 15L28 7l2 16 8-11-6 25z"/><circle cx="7" cy="10" r="3"/><circle cx="17" cy="6" r="3"/><circle cx="28" cy="6" r="3"/><circle cx="38" cy="10" r="3"/>',
-  k: '<path d="M14 37C3 25 8 15 22.5 19 37 15 42 25 31 37z"/><path d="M20 19v-7h-6V7h6V2h5v5h6v5h-6v7z"/>'
-};
-function piece(c, t) {
-  return '<svg class="' + c + '" viewBox="0 0 45 45">' + shapes[t] + base + '</svg>';
-}
 let ws, color = null, sel = null, players = 0, names = {}, seen = 0, pending = null, audio = null;
 
 function send(o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); else $("status").textContent = "انقطع الاتصال، انتظر..."; }
@@ -94,13 +106,13 @@ function connect() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?room=" + encodeURIComponent(room) + "&pid=" + pid);
   ws.onmessage = function (e) {
     const m = JSON.parse(e.data);
-    if (m.type === "you") { color = m.color; send({ type: "name", name: $("name").value.trim() }); }
+    if (m.type === "you") { color = m.color; sendProfile(); }
     if (m.type === "state") {
       game.reset(); if (m.pgn) game.loadPgn(m.pgn);
-      players = m.players; names = m.names || {}; sel = null; pending = null; $("promo").style.display = "none";
+      players = m.players; names = m.names || {}; ratings = m.ratings || {}; photos = m.photos || {}; sel = null; pending = null; $("promo").style.display = "none";
       if (game.history().length > seen) beep(); seen = game.history().length;
       $("log").textContent = ""; m.chat.forEach(addChat);
-      draw();
+      draw(); rate();
     }
     if (m.type === "chat") addChat(m.item);
   };
@@ -118,9 +130,45 @@ function beep() {
   o.start(); o.stop(audio.currentTime + 0.08);
 }
 document.addEventListener("click", function () { if (!audio && window.AudioContext) audio = new AudioContext(); });
+function levelOf(r) { return r < 1200 ? "مبتدئ" : r < 1600 ? "متوسط" : r < 2000 ? "متقدم" : r < 2200 ? "خبير" : "أستاذ"; }
+let myRating = Number(localStorage.getItem("rating")) || 1200, myPhoto = localStorage.getItem("photo") || "";
+let ratings = {}, photos = {};
+function showMe() { $("rating").value = myRating; $("level").textContent = "⭐ تقييمك " + myRating + " • " + levelOf(myRating); }
+function sendProfile() { send({ type: "name", name: myName(), rating: myRating, photo: myPhoto }); }
+$("rating").onchange = function () {
+  myRating = Math.min(3000, Math.max(100, Math.round(Number($("rating").value)) || 1200));
+  localStorage.setItem("rating", myRating); showMe(); sendProfile();
+};
+$("photo").onchange = function () {
+  const file = $("photo").files[0]; if (!file) return;
+  const img = new Image();
+  img.onload = function () {
+    const c = document.createElement("canvas"), n = Math.min(img.width, img.height);
+    c.width = c.height = 96;
+    c.getContext("2d").drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 96, 96);
+    myPhoto = c.toDataURL("image/jpeg", 0.7);
+    localStorage.setItem("photo", myPhoto); URL.revokeObjectURL(img.src); sendProfile();
+  };
+  img.src = URL.createObjectURL(file);
+};
+function rate() {
+  const other = color === "w" ? "b" : "w";
+  if (!color || !ratings[other] || !game.isGameOver()) return;
+  const id = room + game.pgn();
+  if (localStorage.getItem("rated") === id) return;
+  localStorage.setItem("rated", id);
+  const score = game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
+  const expected = 1 / (1 + Math.pow(10, (ratings[other] - myRating) / 400));
+  myRating = Math.round(myRating + 32 * (score - expected));
+  localStorage.setItem("rating", myRating); showMe(); sendProfile();
+}
+showMe();
 function card(id, c) {
   const el = $(id), lost = c === "w" ? "b" : "w";
-  el.querySelector("b").textContent = (c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود"));
+  const who = el.querySelector("b");
+  who.textContent = "";
+  if (photos[c]) { const im = document.createElement("img"); im.src = photos[c]; im.alt = ""; who.appendChild(im); }
+  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
   el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
 }
@@ -135,7 +183,7 @@ function draw() {
     const k = color === "b" ? 63 - i : i, r = Math.floor(k / 8), f = k % 8;
     const name = "abcdefgh"[f] + (8 - r), p = game.get(name), d = document.createElement("div");
     d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "") + (last && (last.from === name || last.to === name) ? " last" : "") + (p && p.type === "k" && p.color === game.turn() && game.isCheck() ? " chk" : "");
-    if (p) { d.innerHTML = piece(p.color, p.type); }
+    if (p) { const g = document.createElement("span"); g.className = p.color; g.textContent = icons[p.type] + "\uFE0E"; d.appendChild(g); }
     if (i % 8 === 0 || i > 55) { const c = document.createElement("i"); c.textContent = (i > 55 ? name[0] : "") + (i % 8 === 0 ? name[1] : ""); d.appendChild(c); }
     d.onclick = function () { tap(name); };
     board.appendChild(d);
@@ -170,17 +218,20 @@ $("promo").onclick = function (e) {
 $("chat").onsubmit = function (e) {
   e.preventDefault();
   const text = $("msg").value.trim(); if (!text || !color) return;
-  send({ type: "chat", name: $("name").value.trim() || (color === "w" ? "الأبيض" : "الأسود"), text: text });
+  send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: text });
   $("msg").value = "";
 };
 ["😀","😂","😎","🤔","😱","😭","😡","👏","👍","🔥","🎉","🤝"].forEach(function (x) {
   const b = document.createElement("button"); b.type = "button"; b.textContent = x;
-  b.onclick = function () { if (color) send({ type: "chat", name: $("name").value.trim() || (color === "w" ? "الأبيض" : "الأسود"), text: x }); };
+  b.onclick = function () { if (color) send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: x }); };
   $("emojis").appendChild(b);
 });
 $("full").onclick = function () {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  const big = document.body.classList.toggle("big");
+  $("full").textContent = big ? "✖ تصغير" : "⛶ تكبير الرقعة";
+  const root = document.documentElement;
+  if (big && root.requestFullscreen) root.requestFullscreen().catch(function () {});
+  if (!big && document.fullscreenElement) document.exitFullscreen();
 };
 $("reset").onclick = function () { if (color && confirm("بدء مباراة جديدة؟")) send({ type: "reset" }); };
 $("invite").onclick = function () {
@@ -216,7 +267,7 @@ export class Room {
   broadcast(g) {
     const players = (g.w ? 1 : 0) + (g.b ? 1 : 0);
     for (const ws of this.state.getWebSockets()) {
-      this.send(ws, { type: "state", pgn: g.pgn, chat: g.chat, players, names: g.names || {} });
+      this.send(ws, { type: "state", pgn: g.pgn, chat: g.chat, players, names: g.names || {}, ratings: g.ratings || {}, photos: g.photos || {} });
     }
   }
 
@@ -243,12 +294,16 @@ export class Room {
     try { m = JSON.parse(raw); } catch (_) { return; }
     const g = await this.load();
     if (m.type === "name") {
-      g.names = { ...g.names, [color]: String(m.name || "").slice(0, 20) };
+      g.names = { ...g.names, [color]: String(m.name || "").slice(0, 30) };
+      const rating = Math.round(Number(m.rating));
+      if (rating >= 100 && rating <= 3500) g.ratings = { ...g.ratings, [color]: rating };
+      const photo = String(m.photo || "");
+      if (photo.length < 15000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo)) g.photos = { ...g.photos, [color]: photo };
       await this.state.storage.put("game", g);
       return this.broadcast(g);
     }
     if (m.type === "chat") {
-      const item = { name: String(m.name || "").slice(0, 20), text: String(m.text || "").slice(0, 300) };
+      const item = { name: String(m.name || "").slice(0, 30), text: String(m.text || "").slice(0, 300) };
       g.chat = [...g.chat, item].slice(-50);
       await this.state.storage.put("game", g);
       for (const s of this.state.getWebSockets()) this.send(s, { type: "chat", item });
