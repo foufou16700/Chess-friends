@@ -85,8 +85,12 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 <div class="row"><button id="edit" type="button">⚙️ الإعدادات</button><button id="invite">🤝 دعوة صديق</button></div>
 <section id="profile">
 <b>⚙️ الإعدادات</b>
+<select id="lang" aria-label="Language"><option value="ar">🌐 العربية</option><option value="en">🌐 English</option><option value="fr">🌐 Français</option></select>
+<button id="share" type="button" style="width:100%">🔗 مشاركة رابط التطبيق</button>
+<h3 dir="ltr">👑 Chess Friends Premium</h3>
+<p>شراء الكوينات اختياري. الشراء غير متاح بعد.</p>
 <div id="wallet"></div>
-<button id="buy" type="button">🪙 شراء 90 كوين — 5 $ أو 5 €</button>
+<button id="buy" type="button">🪙 شراء 90 كوين — 10 $ أو 10 €</button>
 <img id="preview" alt="" hidden>
 <div class="row"><label class="ph"><span id="pick">📷 إضافة صورة</span><input id="photo" type="file" accept="image/*" hidden></label><button id="nophoto" type="button" hidden>🗑️ حذف الصورة</button></div>
 <label>الاسم<input id="name" maxlength="20" placeholder="اكتب اسمك"></label>
@@ -101,9 +105,9 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 <section id="help" hidden>
 <b>📖 طريقة اللعب</b>
 <p>🤝 ادعُ صديقك برابط الغرفة، واختر مدة المباراة قبل أول نقلة.</p>
-<p>⭐ كل فوز يمنحك 3 نقاط رتبة. كل 90 نقطة ترفعك رتبة (30 فوزًا).</p>
-<p>🪙 كل خسارة تخصم 3 كوينات. شراء الكوينات اختياري للترفيه، والشراء الحقيقي غير متاح بعد.</p>
-<p>الرتب ونقاطها لا تُشترى، ولا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.</p>
+<p>⭐ كل فوز يمنحك 3 كوينات، وكل 90 كوين ترفعك رتبة.</p>
+<p>🪙 كل خسارة تخصم 3 كوينات، وقد تنزل رتبتك.</p>
+<p>الفائز لا يأخذ كوينات الخاسر. لا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.</p>
 <ol id="ranks"></ol>
 </section>
 <button id="install" type="button" style="width:100%">📲 تثبيت التطبيق</button>
@@ -124,6 +128,13 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 <script type="module">
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 const $ = function (id) { return document.getElementById(id); };
+const LANG = ["en", "fr"].includes(localStorage.getItem("lang")) ? localStorage.getItem("lang") : "ar";
+const WORDS = [["الفائز لا يأخذ كوينات الخاسر. لا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.","The winner does not take the loser’s coins. Coins have no cash value and cannot be withdrawn or transferred.","Le gagnant ne prend pas les pièces du perdant. Les pièces n’ont aucune valeur et ne sont ni retirables ni transférables."],["من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية","Browser menu ⋮ : Install app or Add to Home screen","Menu ⋮ : Installer l’application"],["الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال.","Purchase is not available yet. You will not be charged.","Achat pas encore disponible. Aucun débit."],["ادعُ صديقك برابط الغرفة، واختر مدة المباراة قبل أول نقلة.","Invite a friend with the room link and pick the time before the first move.","Invitez un ami et choisissez la durée avant le premier coup."],["كل فوز يمنحك 3 كوينات، وكل 90 كوين ترفعك رتبة.","Each win gives 3 coins; every 90 coins is a new rank.","Chaque victoire donne 3 pièces ; 90 pièces = un rang."],["شراء الكوينات اختياري. الشراء غير متاح بعد.","Buying coins is optional. Purchase is not available yet.","L’achat de pièces est facultatif. Il n’est pas encore disponible."],["كل خسارة تخصم 3 كوينات، وقد تنزل رتبتك.","Each loss costs 3 coins and may lower your rank.","Chaque défaite coûte 3 pièces et peut baisser votre rang."],["انقطع الاتصال، إعادة المحاولة","Disconnected, retrying","Déconnecté, nouvel essai"],["شراء 90 كوين — 10 $ أو 10 €","Buy 90 coins — $10 or €10","Acheter 90 pièces — 10 $ ou 10 €"],["تسجيل الخروج من هذا الهاتف؟","Sign out on this phone?","Se déconnecter ?"],["📖 طريقة اللعب والرتب","📖 How to play & ranks","📖 Règles et rangs"],["اختر بلدك من القائمة","Choose your country","Choisissez votre pays"],["انقطع الاتصال، انتظر","Disconnected, wait","Déconnecté, patientez"],["مشاركة رابط التطبيق","Share app link","Partager l’application"],["بدء مباراة جديدة؟","Start a new game?","Nouvelle partie ?"],["انتهى الوقت! فاز","Time out! Winner:","Temps écoulé ! Gagnant :"],["اكتب اسمك أولاً","Enter your name first","Entrez votre nom"],["شطرنج الأصدقاء","Chess Friends","Échecs entre amis"],["مراجعة: النقلة","Review: move","Revue : coup"],["تم نسخ الرابط","Link copied","Lien copié"],["تثبيت التطبيق","Install app","Installer"],["بانتظار صديقك","waiting for your friend","en attente de votre ami"],["تبديل الصورة","Change photo","Changer la photo"],["تسجيل الخروج","Sign out","Déconnexion"],["مباراة جديدة","New game","Nouvelle partie"],["تكبير الرقعة","Enlarge board","Agrandir"],["جاري الاتصال","Connecting","Connexion"],["طريقة اللعب","How to play","Comment jouer"],["كش مات! فاز","Checkmate! Winner:","Échec et mat ! Gagnant :"],["إضافة صورة","Add photo","Ajouter une photo"],["حذف الصورة","Remove photo","Supprimer la photo"],["اكتب رسالة","Type a message","Écrivez un message"],["رقعة زرقاء","Blue board","Échiquier bleu"],["أنت الأبيض","You are White","Vous : Blancs"],["أنت الأسود","You are Black","Vous : Noirs"],["الإعدادات","Settings","Réglages"],["دعوة صديق","Invite friend","Inviter un ami"],["اكتب اسمك","Your name","Votre nom"],["اختر بلدك","Choose your country","Votre pays"],["دخول وحفظ","Sign in & save","Entrer et enregistrer"],["رقعة بنية","Brown board","Échiquier brun"],["وقت مفتوح","No time limit","Sans limite"],["أنت متفرج","Spectator","Spectateur"],["التقييم","Rating","Classement"],["التسجيل","Sign up","Inscription"],["الأبيض","White","Blancs"],["الأسود","Black","Noirs"],["رصيدك:","Balance:","Solde :"],["كوينات","coins","pièces"],["تقييمك","Your rating","Votre classement"],["القلعة","Rook","Tour"],["تصغير","Shrink","Réduire"],["إرسال","Send","Envoyer"],["دقائق","minutes","minutes"],["دقيقة","minutes","minutes"],["تعادل","Draw","Nulle"],["الاسم","Name","Nom"],["البلد","Country","Pays"],["مبتدئ","Beginner","Débutant"],["الفيل","Bishop","Fou"],["أستاذ","Professor","Professeur"],["الملك","King","Roi"],["دورك","Your turn","À vous"],["لاعب","Player","Joueur"],["كوين","coins","pièces"],["جندي","Soldier","Soldat"],["حارس","Guard","Garde"],["فارس","Knight","Chevalier"],["معلم","Teacher","Maître"],["قائد","Commander","Commandant"],["لواء","General","Général"],["وزير","Vizier","Vizir"],["دور","Turn:","Au tour :"],["كش!","Check!","Échec !"],["حفظ","Save","Enregistrer"],["من","of","sur"]];
+function tr(text) {
+  if (LANG === "ar" || !/[\u0600-\u06FF]/.test(text)) return text;
+  WORDS.forEach(function (w) { text = text.split(w[0]).join(w[LANG === "en" ? 1 : 2]); });
+  return text;
+}
 let room = new URLSearchParams(location.search).get("room");
 if (!room && location.search === "?app=1" && localStorage.getItem("room")) { room = localStorage.getItem("room"); history.replaceState(null, "", "?room=" + room); }
 if (!room) { room = crypto.randomUUID().slice(0, 8); history.replaceState(null, "", "?room=" + room); }
@@ -139,11 +150,11 @@ let pid = localStorage.getItem("pid");
 if (!pid) { pid = crypto.randomUUID(); localStorage.setItem("pid", pid); }
 $("name").value = localStorage.getItem("name") || "";
 $("name").onchange = function () { localStorage.setItem("name", $("name").value); sendProfile(); };
-const regions = new Intl.DisplayNames(["ar"], { type: "region" });
+const regions = new Intl.DisplayNames([LANG], { type: "region" });
 function flag(c) { return String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)); }
-$("country").add(new Option("🌍 اختر بلدك", ""));
-"AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW".split(" ").map(function (c) { return { c: c, n: c === "PS" ? "فلسطين" : regions.of(c) }; })
-  .sort(function (a, b) { return a.n.localeCompare(b.n, "ar"); })
+$("country").add(new Option(tr("🌍 اختر بلدك"), ""));
+"AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW".split(" ").map(function (c) { return { c: c, n: c === "PS" ? ({ ar: "فلسطين", en: "Palestine", fr: "Palestine" })[LANG] : regions.of(c) }; })
+  .sort(function (a, b) { return a.n.localeCompare(b.n, LANG); })
   .forEach(function (x) { $("country").add(new Option(flag(x.c) + " " + x.n, flag(x.c))); });
 $("country").value = localStorage.getItem("country") || "";
 function myName() { const n = $("name").value.trim(), f = $("country").value; return f ? f + " " + (n || "لاعب") : n; }
@@ -151,6 +162,25 @@ $("country").onchange = function () { localStorage.setItem("country", $("country
 $("theme").value = localStorage.getItem("theme") || "";
 document.body.classList.toggle("blue", $("theme").value === "blue");
 $("theme").onchange = function () { localStorage.setItem("theme", $("theme").value); document.body.classList.toggle("blue", $("theme").value === "blue"); };
+$("lang").value = LANG;
+$("lang").onchange = function () { localStorage.setItem("lang", $("lang").value); location.reload(); };
+$("share").onclick = function () {
+  if (navigator.share) navigator.share({ title: "Chess Friends", url: location.origin }).catch(function () {});
+  else navigator.clipboard.writeText(location.origin).then(function () { alert("تم نسخ الرابط"); });
+};
+if (LANG !== "ar") {
+  document.documentElement.lang = LANG; document.documentElement.dir = "ltr";
+  const walk = function (node) {
+    if (node.nodeType === 3) { const t = tr(node.nodeValue); if (t !== node.nodeValue) node.nodeValue = t; return; }
+    if (node.nodeType !== 1 || ["SCRIPT", "STYLE"].includes(node.tagName) || ["log", "country", "lang"].includes(node.id) || (node.tagName === "B" && node.parentNode.className.indexOf("pl") === 0)) return;
+    if (node.placeholder) { const t = tr(node.placeholder); if (t !== node.placeholder) node.placeholder = t; }
+    node.childNodes.forEach(walk);
+  };
+  new MutationObserver(function () { walk(document.body); }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  walk(document.body); document.title = tr(document.title);
+  const a = window.alert.bind(window), c = window.confirm.bind(window);
+  window.alert = function (m) { a(tr(m)); }; window.confirm = function (m) { return c(tr(m)); };
+}
 const game = new Chess();
 const icons = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
 let ws, color = null, sel = null, players = 0, names = {}, seen = 0, pending = null, audio = null;
@@ -191,7 +221,7 @@ const RANKS = ["🌱 مبتدئ", "♟️ جندي", "🛡️ حارس", "🐘 �
 function rankOf(pts) { return RANKS[Math.min(11, Math.floor(pts / 90))]; }
 let points = {}, myPoints = Number(localStorage.getItem("points")) || 0;
 let myCoins = localStorage.getItem("coins") === null ? 30 : Number(localStorage.getItem("coins")) || 0;
-function showCoins() { $("wallet").textContent = "🪙 رصيدك: " + myCoins + " كوين • " + rankOf(myPoints) + " (" + myPoints + " نقطة)"; }
+function showCoins() { $("wallet").textContent = "🪙 رصيدك: " + myCoins + " كوين • " + rankOf(myCoins); }
 function showPhoto() {
   $("preview").hidden = !myPhoto; $("nophoto").hidden = !myPhoto;
   if (myPhoto) $("preview").src = myPhoto;
@@ -233,7 +263,7 @@ function rate() {
   localStorage.setItem("rated", id);
   const lost = timeout ? timeout === color : game.isCheckmate() && game.turn() === color;
   const won = timeout ? timeout !== color : game.isCheckmate() && game.turn() !== color;
-  if (won) { myPoints += 3; localStorage.setItem("points", myPoints); showCoins(); }
+  if (won) { myCoins += 3; localStorage.setItem("coins", myCoins); showCoins(); }
   if (lost) { myCoins = Math.max(0, myCoins - 3); localStorage.setItem("coins", myCoins); showCoins(); }
   if (!ratings[other]) return sendProfile();
   const score = timeout ? (timeout === color ? 0 : 1) : game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
@@ -243,7 +273,7 @@ function rate() {
 }
 showMe();
 showCoins();
-RANKS.forEach(function (name, i) { const li = document.createElement("li"); li.textContent = name + " — " + (i * 90) + " نقطة"; $("ranks").appendChild(li); });
+RANKS.forEach(function (name, i) { const li = document.createElement("li"); li.textContent = name + " — " + (i * 90) + " كوين"; $("ranks").appendChild(li); });
 $("how").onclick = function () { $("help").hidden = !$("help").hidden; };
 $("buy").onclick = function () { alert("الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال."); };
 $("logout").onclick = function () {
@@ -287,7 +317,7 @@ function card(id, c) {
   const who = el.querySelector("b");
   who.textContent = "";
   if (photos[c]) { const im = document.createElement("img"); im.src = photos[c]; im.alt = ""; who.appendChild(im); }
-  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + ")" : "") + (points[c] === undefined ? "" : " " + rankOf(points[c]))));
+  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || tr(c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + ")" : "") + (coins[c] === undefined ? "" : " " + tr(rankOf(coins[c])))));
   el.querySelector("em").textContent = coins[c] === undefined ? "" : "🪙 " + coins[c];
   el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
