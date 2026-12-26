@@ -67,20 +67,38 @@ body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
 .l.last,.d.last{background:#cdd26a}.l.sel,.d.sel{background:#7fbf7f}.l.chk,.d.chk{background:#d9534f}
 #board{border-color:#8a6242}body.blue #board{border-color:#2f4f70}
 #theme{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
+#profile{background:#ffffff1a;border:1px solid #ffffff55;border-radius:14px;padding:12px;margin:8px 0;text-align:center}
+#profile[hidden],#preview[hidden],#nophoto[hidden]{display:none}
+#profile label:not(.ph){display:block;text-align:right;margin:8px 0}
+#profile label:not(.ph) input,#profile select{display:block;width:100%}
+#preview{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;margin:10px auto;border:3px solid #ffe066}
+#profile .row{justify-content:center}#save{width:100%}
+#limit{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
+.nav{direction:ltr;justify-content:center}.pl u{text-decoration:none;font:700 20px monospace;direction:ltr}
+body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(100vh - 170px))}body.big #board .sq{font-size:min(10.8vw,calc((100vh - 170px) / 9.5))}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
-<div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">🤝 دعوة صديق</button></div>
-<select id="country" aria-label="البلد"></select>
-<div class="row me"><label class="ph">📷 صورتك<input id="photo" type="file" accept="image/*" hidden></label><input id="rating" type="number" inputmode="numeric" min="100" max="3000" aria-label="التقييم"></div>
+<div class="row"><button id="edit" type="button">👤 ملفي</button><button id="invite">🤝 دعوة صديق</button></div>
+<section id="profile">
+<b>📝 التسجيل</b>
+<img id="preview" alt="" hidden>
+<div class="row"><label class="ph"><span id="pick">📷 إضافة صورة</span><input id="photo" type="file" accept="image/*" hidden></label><button id="nophoto" type="button" hidden>🗑️ حذف الصورة</button></div>
+<label>الاسم<input id="name" maxlength="20" placeholder="اكتب اسمك"></label>
+<label>البلد<select id="country"></select></label>
+<label>التقييم<input id="rating" type="number" inputmode="numeric" min="100" max="3000"></label>
 <div id="level"></div>
+<button id="save" type="button">✅ حفظ</button>
+</section>
 <button id="install" type="button" style="width:100%">📲 تثبيت التطبيق</button>
 <div id="status">جاري الاتصال...</div>
-<div class="pl" id="top"><b></b><small></small></div>
+<select id="limit" aria-label="مدة المباراة"><option value="0">⏳ وقت مفتوح</option><option value="5">⏱️ 5 دقائق</option><option value="10">⏱️ 10 دقائق</option><option value="15">⏱️ 15 دقيقة</option><option value="30">⏱️ 30 دقيقة</option><option value="60">⏱️ 60 دقيقة</option><option value="90">⏱️ 90 دقيقة</option></select>
+<div class="pl" id="top"><b></b><small></small><u></u></div>
 <select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
 <div id="board"></div>
-<div class="pl" id="bot"><b></b><small></small></div>
+<div class="pl" id="bot"><b></b><small></small><u></u></div>
 <div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
 <button id="full" type="button">⛶ تكبير الرقعة</button>
+<div class="row nav"><button data-go="start">⏮</button><button data-go="back">◀</button><button data-go="next">▶</button><button data-go="end">⏭</button><button data-go="save">💾 حفظ</button></div>
 <div id="moves"></div>
 <div class="row"><button id="reset">🔄 مباراة جديدة</button></div>
 <div id="emojis"></div>
@@ -129,7 +147,7 @@ function connect() {
     if (m.type === "you") { color = m.color; sendProfile(); }
     if (m.type === "state") {
       game.reset(); if (m.pgn) game.loadPgn(m.pgn);
-      players = m.players; names = m.names || {}; ratings = m.ratings || {}; photos = m.photos || {}; sel = null; pending = null; $("promo").style.display = "none";
+      players = m.players; names = m.names || {}; limit = m.limit || 0; times = m.times; running = m.running; timeout = m.timeout; got = Date.now(); flagged = false; view = null; ratings = m.ratings || {}; photos = m.photos || {}; sel = null; pending = null; $("promo").style.display = "none";
       if (game.history().length > seen) beep(); seen = game.history().length;
       $("log").textContent = ""; m.chat.forEach(addChat);
       draw(); rate();
@@ -153,6 +171,21 @@ document.addEventListener("click", function () { if (!audio && window.AudioConte
 function levelOf(r) { return r < 1200 ? "مبتدئ" : r < 1600 ? "متوسط" : r < 2000 ? "متقدم" : r < 2200 ? "خبير" : "أستاذ"; }
 let myRating = Number(localStorage.getItem("rating")) || 1200, myPhoto = localStorage.getItem("photo") || "";
 let ratings = {}, photos = {};
+function showPhoto() {
+  $("preview").hidden = !myPhoto; $("nophoto").hidden = !myPhoto;
+  if (myPhoto) $("preview").src = myPhoto;
+  $("pick").textContent = myPhoto ? "📷 تبديل الصورة" : "📷 إضافة صورة";
+}
+$("nophoto").onclick = function () { myPhoto = ""; localStorage.removeItem("photo"); showPhoto(); sendProfile(); };
+$("profile").hidden = !!localStorage.getItem("registered");
+$("edit").onclick = function () { $("profile").hidden = !$("profile").hidden; };
+$("save").onclick = function () {
+  if (!$("name").value.trim()) { alert("اكتب اسمك أولاً"); return; }
+  if (!$("country").value) { alert("اختر بلدك من القائمة"); return; }
+  localStorage.setItem("name", $("name").value); localStorage.setItem("registered", "1");
+  $("profile").hidden = true; sendProfile();
+};
+showPhoto();
 function showMe() { $("rating").value = myRating; $("level").textContent = "⭐ تقييمك " + myRating + " • " + levelOf(myRating); }
 function sendProfile() { send({ type: "name", name: myName(), rating: myRating, photo: myPhoto }); }
 $("rating").onchange = function () {
@@ -160,29 +193,60 @@ $("rating").onchange = function () {
   localStorage.setItem("rating", myRating); showMe(); sendProfile();
 };
 $("photo").onchange = function () {
-  const file = $("photo").files[0]; if (!file) return;
+  const file = $("photo").files[0]; $("photo").value = ""; if (!file) return;
   const img = new Image();
   img.onload = function () {
     const c = document.createElement("canvas"), n = Math.min(img.width, img.height);
     c.width = c.height = 96;
     c.getContext("2d").drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 96, 96);
     myPhoto = c.toDataURL("image/jpeg", 0.7);
-    localStorage.setItem("photo", myPhoto); URL.revokeObjectURL(img.src); sendProfile();
+    localStorage.setItem("photo", myPhoto); URL.revokeObjectURL(img.src); showPhoto(); sendProfile();
   };
   img.src = URL.createObjectURL(file);
 };
 function rate() {
   const other = color === "w" ? "b" : "w";
-  if (!color || !ratings[other] || !game.isGameOver()) return;
+  if (!color || !ratings[other] || !over()) return;
   const id = room + game.pgn();
   if (localStorage.getItem("rated") === id) return;
   localStorage.setItem("rated", id);
-  const score = game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
+  const score = timeout ? (timeout === color ? 0 : 1) : game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
   const expected = 1 / (1 + Math.pow(10, (ratings[other] - myRating) / 400));
   myRating = Math.round(myRating + 32 * (score - expected));
   localStorage.setItem("rating", myRating); showMe(); sendProfile();
 }
 showMe();
+let view = null, limit = 0, times = null, running = false, timeout = null, got = 0, flagged = false;
+function over() { return !!timeout || game.isGameOver(); }
+function shown() {
+  if (view === null) return game;
+  const g = new Chess(); game.history().slice(0, view).forEach(function (m) { g.move(m); }); return g;
+}
+function clock() {
+  ["w", "b"].forEach(function (c) {
+    const el = $((color === "b" ? c === "w" : c === "b") ? "top" : "bot").querySelector("u");
+    if (!limit || !times) { el.textContent = ""; return; }
+    let ms = times[c];
+    if (running && game.turn() === c) ms -= Date.now() - got;
+    if (ms <= 0 && running && color && !flagged) { flagged = true; send({ type: "flag" }); }
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    el.textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  });
+}
+setInterval(clock, 500);
+$("limit").onchange = function () { send({ type: "limit", minutes: Number($("limit").value) }); };
+document.querySelector(".nav").onclick = function (e) {
+  const go = e.target.getAttribute("data-go"), n = game.history().length;
+  if (!go) return;
+  if (go === "save") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([game.pgn() || "*"], { type: "application/x-chess-pgn" }));
+    a.download = "chess-" + new Date().toISOString().slice(0, 10) + ".pgn"; a.click(); return;
+  }
+  let v = view === null ? n : view;
+  v = go === "start" ? 0 : go === "back" ? v - 1 : go === "next" ? v + 1 : n;
+  view = v >= n ? null : Math.max(0, v); sel = null; draw();
+};
 function card(id, c) {
   const el = $(id), lost = c === "w" ? "b" : "w";
   const who = el.querySelector("b");
@@ -193,7 +257,7 @@ function card(id, c) {
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
 }
 function draw() {
-  const last = game.history({ verbose: true }).pop();
+  const pos = shown(), last = pos.history({ verbose: true }).pop();
   card("top", color === "b" ? "w" : "b"); card("bot", color === "b" ? "b" : "w");
   $("moves").textContent = game.history().map(function (x, i) { return (i % 2 ? "" : (i / 2 + 1) + ". ") + x; }).join(" ");
   $("moves").scrollLeft = 1e9;
@@ -201,8 +265,8 @@ function draw() {
   const targets = sel ? game.moves({ square: sel, verbose: true }).map(function (m) { return m.to; }) : [];
   for (let i = 0; i < 64; i++) {
     const k = color === "b" ? 63 - i : i, r = Math.floor(k / 8), f = k % 8;
-    const name = "abcdefgh"[f] + (8 - r), p = game.get(name), d = document.createElement("div");
-    d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "") + (last && (last.from === name || last.to === name) ? " last" : "") + (p && p.type === "k" && p.color === game.turn() && game.isCheck() ? " chk" : "");
+    const name = "abcdefgh"[f] + (8 - r), p = pos.get(name), d = document.createElement("div");
+    d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "") + (last && (last.from === name || last.to === name) ? " last" : "") + (p && p.type === "k" && p.color === pos.turn() && pos.isCheck() ? " chk" : "");
     if (p) { const g = document.createElement("span"); g.className = p.color; g.textContent = icons[p.type] + "\uFE0E"; d.appendChild(g); }
     if (i % 8 === 0 || i > 55) { const c = document.createElement("i"); c.textContent = (i > 55 ? name[0] : "") + (i % 8 === 0 ? name[1] : ""); d.appendChild(c); }
     d.onclick = function () { tap(name); };
@@ -213,10 +277,14 @@ function draw() {
   else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأبيض");
   else if (game.isDraw()) t += " • 🤝 تعادل";
   else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأبيض" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
+  if (timeout) t = "⏰ انتهى الوقت! فاز " + (timeout === "w" ? "الأسود" : "الأبيض");
+  if (view !== null) t = "🔎 مراجعة: النقلة " + view + " من " + game.history().length;
   $("status").textContent = t;
+  $("limit").value = String(limit); $("limit").disabled = !color || game.history().length > 0;
+  clock();
 }
 function tap(sq) {
-  if (players < 2 || game.turn() !== color || game.isGameOver()) return;
+  if (view !== null || players < 2 || game.turn() !== color || over()) return;
   const p = game.get(sq);
   if (p && p.color === color) { sel = sq; draw(); return; }
   if (!sel) return;
@@ -297,10 +365,17 @@ export class Room {
 
   send(ws, data) { try { ws.send(JSON.stringify(data)); } catch (_) {} }
 
+  timesNow(g) {
+    if (!g.limit) return null;
+    const t = { ...g.times }, turn = g.ply % 2 ? "b" : "w";
+    if (g.last && !g.timeout) t[turn] = Math.max(0, t[turn] - (Date.now() - g.last));
+    return t;
+  }
+
   broadcast(g) {
     const players = (g.w ? 1 : 0) + (g.b ? 1 : 0);
     for (const ws of this.state.getWebSockets()) {
-      this.send(ws, { type: "state", pgn: g.pgn, chat: g.chat, players, names: g.names || {}, ratings: g.ratings || {}, photos: g.photos || {} });
+      this.send(ws, { type: "state", limit: g.limit || 0, times: this.timesNow(g), running: !!g.last && !g.timeout, timeout: g.timeout || null, pgn: g.pgn, chat: g.chat, players, names: g.names || {}, ratings: g.ratings || {}, photos: g.photos || {} });
     }
   }
 
@@ -332,6 +407,7 @@ export class Room {
       if (rating >= 100 && rating <= 3500) g.ratings = { ...g.ratings, [color]: rating };
       const photo = String(m.photo || "");
       if (photo.length < 15000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo)) g.photos = { ...g.photos, [color]: photo };
+      else if (m.photo === "" && g.photos) delete g.photos[color];
       await this.state.storage.put("game", g);
       return this.broadcast(g);
     }
@@ -342,14 +418,27 @@ export class Room {
       for (const s of this.state.getWebSockets()) this.send(s, { type: "chat", item });
       return;
     }
+    const full = () => ({ w: g.limit * 60000, b: g.limit * 60000 });
     if (m.type === "move") {
       const turn = g.ply % 2 ? "b" : "w";
-      if (turn !== color || m.ply !== g.ply) return this.broadcast(g);
-      g.pgn = String(m.pgn || "");
-      g.ply += 1;
+      if (turn !== color || m.ply !== g.ply || g.timeout) return this.broadcast(g);
+      const t = this.timesNow(g);
+      if (t && t[turn] <= 0) { g.times = t; g.timeout = turn; g.last = null; }
+      else {
+        g.pgn = String(m.pgn || "");
+        g.ply += 1;
+        if (t) { g.times = t; g.last = Date.now(); }
+      }
+    } else if (m.type === "flag") {
+      const turn = g.ply % 2 ? "b" : "w", t = this.timesNow(g);
+      if (!t || !g.last || g.timeout || t[turn] > 0) return this.broadcast(g);
+      g.times = t; g.timeout = turn; g.last = null;
+    } else if (m.type === "limit") {
+      if (g.ply > 0 || ![0, 5, 10, 15, 30, 60, 90].includes(m.minutes)) return this.broadcast(g);
+      g.limit = m.minutes; g.times = full(); g.last = null; g.timeout = null;
     } else if (m.type === "reset") {
-      g.pgn = "";
-      g.ply = 0;
+      g.pgn = ""; g.ply = 0; g.last = null; g.timeout = null;
+      if (g.limit) g.times = full();
     } else return;
     await this.state.storage.put("game", g);
     this.broadcast(g);
