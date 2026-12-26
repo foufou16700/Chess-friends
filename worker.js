@@ -46,9 +46,9 @@ input{background:#ffffff1c;border-color:#ffffff55}input::placeholder{color:#e6e0
 #emojis button{background:#ffffff22;font-size:24px;padding:6px 9px}
 .sq{font-size:min(10.6vw,68px)}
 .sq span{pointer-events:none}
-.sq span.w{color:#fff;-webkit-text-stroke:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 4px #0008}
+.sq span.w{color:#22b45a;-webkit-text-stroke:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 4px #0008}
 .sq span.b{color:#0d0d0d;text-shadow:0 0 2px #fff8,0 3px 4px #0006}
-.l{background:#f0e2c8}.d{background:#7b4b2a}.last{background:#d8c25a}.sel{background:#7fbf7f}.chk{background:#d9534f}
+.l{background:#f0e2c8}.d{background:#7b4b2a}.last{background:#e6d45c}.sel{background:#6fc3e8}.chk{background:#d9534f}
 #board{border-color:#3e2414}
 #country{width:100%;padding:10px;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
 body.big main>*:not(#board):not(#full):not(#promo){display:none}
@@ -168,7 +168,7 @@ function card(id, c) {
   const who = el.querySelector("b");
   who.textContent = "";
   if (photos[c]) { const im = document.createElement("img"); im.src = photos[c]; im.alt = ""; who.appendChild(im); }
-  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
+  who.appendChild(document.createTextNode((c === "w" ? "🟢 " : "⚫ ") + (names[c] || (c === "w" ? "الأخضر" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
   el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
 }
@@ -188,11 +188,11 @@ function draw() {
     d.onclick = function () { tap(name); };
     board.appendChild(d);
   }
-  let t = !color ? "أنت متفرج" : "أنت " + (color === "w" ? "الأبيض" : "الأسود");
+  let t = !color ? "أنت متفرج" : "أنت " + (color === "w" ? "الأخضر" : "الأسود");
   if (players < 2) t += " • بانتظار صديقك";
-  else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأبيض");
+  else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأخضر");
   else if (game.isDraw()) t += " • 🤝 تعادل";
-  else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأبيض" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
+  else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأخضر" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
   $("status").textContent = t;
 }
 function tap(sq) {
@@ -218,12 +218,12 @@ $("promo").onclick = function (e) {
 $("chat").onsubmit = function (e) {
   e.preventDefault();
   const text = $("msg").value.trim(); if (!text || !color) return;
-  send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: text });
+  send({ type: "chat", name: myName() || (color === "w" ? "الأخضر" : "الأسود"), text: text });
   $("msg").value = "";
 };
 ["😀","😂","😎","🤔","😱","😭","😡","👏","👍","🔥","🎉","🤝"].forEach(function (x) {
   const b = document.createElement("button"); b.type = "button"; b.textContent = x;
-  b.onclick = function () { if (color) send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: x }); };
+  b.onclick = function () { if (color) send({ type: "chat", name: myName() || (color === "w" ? "الأخضر" : "الأسود"), text: x }); };
   $("emojis").appendChild(b);
 });
 $("full").onclick = function () {
