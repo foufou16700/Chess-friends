@@ -46,7 +46,7 @@ input{background:#ffffff1c;border-color:#ffffff55}input::placeholder{color:#e6e0
 #emojis button{background:#ffffff22;font-size:24px;padding:6px 9px}
 .sq{font-size:min(10.6vw,68px)}
 .sq span{pointer-events:none}
-.sq span.w{color:#22b45a;-webkit-text-stroke:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 4px #0008}
+.sq span.w{color:#fff;-webkit-text-stroke:0;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,0 3px 4px #0008}
 .sq span.b{color:#0d0d0d;text-shadow:0 0 2px #fff8,0 3px 4px #0006}
 .l{background:#f0e2c8}.d{background:#7b4b2a}.last{background:#e6d45c}.sel{background:#6fc3e8}.chk{background:#d9534f}
 #board{border-color:#3e2414}
@@ -61,6 +61,11 @@ body.big #full{margin-top:10px}
 .ph{background:#ffffff22;border-radius:10px;padding:10px;cursor:pointer;white-space:nowrap}
 #level{text-align:center;color:#ffe066}
 .pl b{display:flex;align-items:center;gap:6px;min-width:0}.pl img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.l{background:#f0d9b5}.d{background:#b58863}
+body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
+.l.last,.d.last{background:#cdd26a}.l.sel,.d.sel{background:#7fbf7f}.l.chk,.d.chk{background:#d9534f}
+#board{border-color:#8a6242}body.blue #board{border-color:#2f4f70}
+#theme{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">🤝 دعوة صديق</button></div>
@@ -69,6 +74,7 @@ body.big #full{margin-top:10px}
 <div id="level"></div>
 <div id="status">جاري الاتصال...</div>
 <div class="pl" id="top"><b></b><small></small></div>
+<select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
 <div id="board"></div>
 <div class="pl" id="bot"><b></b><small></small></div>
 <div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
@@ -97,6 +103,9 @@ $("country").add(new Option("🌍 اختر بلدك", ""));
 $("country").value = localStorage.getItem("country") || "";
 function myName() { const n = $("name").value.trim(), f = $("country").value; return f ? f + " " + (n || "لاعب") : n; }
 $("country").onchange = function () { localStorage.setItem("country", $("country").value); sendProfile(); };
+$("theme").value = localStorage.getItem("theme") || "";
+document.body.classList.toggle("blue", $("theme").value === "blue");
+$("theme").onchange = function () { localStorage.setItem("theme", $("theme").value); document.body.classList.toggle("blue", $("theme").value === "blue"); };
 const game = new Chess();
 const icons = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
 let ws, color = null, sel = null, players = 0, names = {}, seen = 0, pending = null, audio = null;
@@ -168,7 +177,7 @@ function card(id, c) {
   const who = el.querySelector("b");
   who.textContent = "";
   if (photos[c]) { const im = document.createElement("img"); im.src = photos[c]; im.alt = ""; who.appendChild(im); }
-  who.appendChild(document.createTextNode((c === "w" ? "🟢 " : "⚫ ") + (names[c] || (c === "w" ? "الأخضر" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
+  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
   el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
 }
@@ -188,11 +197,11 @@ function draw() {
     d.onclick = function () { tap(name); };
     board.appendChild(d);
   }
-  let t = !color ? "أنت متفرج" : "أنت " + (color === "w" ? "الأخضر" : "الأسود");
+  let t = !color ? "أنت متفرج" : "أنت " + (color === "w" ? "الأبيض" : "الأسود");
   if (players < 2) t += " • بانتظار صديقك";
-  else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأخضر");
+  else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأبيض");
   else if (game.isDraw()) t += " • 🤝 تعادل";
-  else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأخضر" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
+  else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأبيض" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
   $("status").textContent = t;
 }
 function tap(sq) {
@@ -218,12 +227,12 @@ $("promo").onclick = function (e) {
 $("chat").onsubmit = function (e) {
   e.preventDefault();
   const text = $("msg").value.trim(); if (!text || !color) return;
-  send({ type: "chat", name: myName() || (color === "w" ? "الأخضر" : "الأسود"), text: text });
+  send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: text });
   $("msg").value = "";
 };
 ["😀","😂","😎","🤔","😱","😭","😡","👏","👍","🔥","🎉","🤝"].forEach(function (x) {
   const b = document.createElement("button"); b.type = "button"; b.textContent = x;
-  b.onclick = function () { if (color) send({ type: "chat", name: myName() || (color === "w" ? "الأخضر" : "الأسود"), text: x }); };
+  b.onclick = function () { if (color) send({ type: "chat", name: myName() || (color === "w" ? "الأبيض" : "الأسود"), text: x }); };
   $("emojis").appendChild(b);
 });
 $("full").onclick = function () {
