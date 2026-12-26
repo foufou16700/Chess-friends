@@ -28,18 +28,41 @@ button{font-weight:700;cursor:pointer}
 #moves{direction:ltr;text-align:left;font-size:13px;white-space:nowrap;overflow-x:auto;background:#142633;border-radius:8px;padding:8px;min-height:18px}
 #log{border:1px solid #2b465b}
 #promo{display:none;justify-content:center;gap:8px;margin:8px 0}#promo button{font-size:30px}
+*{box-sizing:border-box}
+#board{grid-template-columns:repeat(8,minmax(0,1fr));width:100%}
+.sq{min-width:0;min-height:0;overflow:hidden;line-height:1;font-size:min(8vw,42px)}
+.row button{flex:none}
+body{background:linear-gradient(160deg,#3a1c71,#1d4e89 50%,#0f8b8d) fixed;padding:6px}
+main{max-width:min(100%,640px)}
+h1{color:#ffe066;text-shadow:0 2px 8px #0008}
+button{background:linear-gradient(135deg,#ff7a59,#e83e8c);border-radius:12px}
+input{background:#ffffff1c;border-color:#ffffff55}input::placeholder{color:#e6e0ff}
+.pl,#moves,#log{background:#ffffff1a;border-color:#ffffff44}
+.pl.on{border-color:#ffe066;box-shadow:0 0 14px #ffe066}
+#board{border:4px solid #ffd166;border-radius:10px;margin:0 -2px}
+.l{background:#fff3d6}.d{background:#4c9fbd}.last{background:#ffe066}.sel{background:#8be28b}.chk{background:#ff5d73}
+.sq{font-size:min(9.6vw,62px)}
+#emojis{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+#emojis button{background:#ffffff22;font-size:24px;padding:6px 9px}
+.sq{font-size:min(10.6vw,68px)}
+.sq svg{width:92%;height:92%;pointer-events:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.2}
+.sq svg.w{fill:#fff;stroke:#111}
+.sq svg.b{fill:#1b1b1f;stroke:#000}
+.sq svg.b path+path,.sq svg.b circle+path{stroke:#fff;stroke-width:1.2}
+.sq i{pointer-events:none}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
-<div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">دعوة صديق</button></div>
+<div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">🤝 دعوة صديق</button></div>
 <div id="status">جاري الاتصال...</div>
 <div class="pl" id="top"><b></b><small></small></div>
 <div id="board"></div>
 <div class="pl" id="bot"><b></b><small></small></div>
 <div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
 <div id="moves"></div>
-<div class="row"><button id="reset">مباراة جديدة</button></div>
+<div class="row"><button id="reset">🔄 مباراة جديدة</button><button id="full">⛶ ملء الشاشة</button></div>
+<div id="emojis"></div>
 <div id="log"></div>
-<form class="row" id="chat"><input id="msg" maxlength="300" placeholder="اكتب رسالة..."><button>إرسال</button></form>
+<form class="row" id="chat"><input id="msg" maxlength="300" placeholder="اكتب رسالة..."><button>📨 إرسال</button></form>
 </main>
 <script type="module">
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
@@ -52,6 +75,18 @@ $("name").value = localStorage.getItem("name") || "";
 $("name").onchange = function () { localStorage.setItem("name", $("name").value); send({ type: "name", name: $("name").value.trim() }); };
 const game = new Chess();
 const icons = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+const base = '<path d="M9 42h27v-5H9z"/>';
+const shapes = {
+  p: '<path d="M13 37c1-9 6-11 7-16h5c1 5 6 7 7 16z"/><circle cx="22.5" cy="15" r="7"/>',
+  r: '<path d="M13 37l2-19h15l2 19z"/><path d="M11 18V6h5v5h4V6h5v5h4V6h5v12z"/>',
+  n: '<path d="M13 37c0-9 7-12 9-17l-8 5-6-4 9-11 3-6 4 5c8 2 11 10 10 28z"/><circle cx="21" cy="13" r="1.6"/>',
+  b: '<path d="M14 37c1-6 4-7 4-10-7-6-3-15 4.5-19C30 12 34 21 27 27c0 3 3 4 4 10z"/><circle cx="22.5" cy="5.5" r="3"/><path d="M22.5 14v9M18 18.5h9"/>',
+  q: '<path d="M13 37l-6-25 8 11 2-16 5.5 15L28 7l2 16 8-11-6 25z"/><circle cx="7" cy="10" r="3"/><circle cx="17" cy="6" r="3"/><circle cx="28" cy="6" r="3"/><circle cx="38" cy="10" r="3"/>',
+  k: '<path d="M14 37C3 25 8 15 22.5 19 37 15 42 25 31 37z"/><path d="M20 19v-7h-6V7h6V2h5v5h6v5h-6v7z"/>'
+};
+function piece(c, t) {
+  return '<svg class="' + c + '" viewBox="0 0 45 45">' + shapes[t] + base + '</svg>';
+}
 let ws, color = null, sel = null, players = 0, names = {}, seen = 0, pending = null, audio = null;
 
 function send(o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); else $("status").textContent = "انقطع الاتصال، انتظر..."; }
@@ -100,15 +135,15 @@ function draw() {
     const k = color === "b" ? 63 - i : i, r = Math.floor(k / 8), f = k % 8;
     const name = "abcdefgh"[f] + (8 - r), p = game.get(name), d = document.createElement("div");
     d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "") + (last && (last.from === name || last.to === name) ? " last" : "") + (p && p.type === "k" && p.color === game.turn() && game.isCheck() ? " chk" : "");
-    if (p) { const s = document.createElement("span"); s.className = p.color; s.textContent = icons[p.type] + "\uFE0E"; d.appendChild(s); }
+    if (p) { d.innerHTML = piece(p.color, p.type); }
     if (i % 8 === 0 || i > 55) { const c = document.createElement("i"); c.textContent = (i > 55 ? name[0] : "") + (i % 8 === 0 ? name[1] : ""); d.appendChild(c); }
     d.onclick = function () { tap(name); };
     board.appendChild(d);
   }
   let t = !color ? "أنت متفرج" : "أنت " + (color === "w" ? "الأبيض" : "الأسود");
   if (players < 2) t += " • بانتظار صديقك";
-  else if (game.isCheckmate()) t += " • كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأبيض");
-  else if (game.isDraw()) t += " • تعادل";
+  else if (game.isCheckmate()) t += " • 🏆 كش مات! فاز " + (game.turn() === "w" ? "الأسود" : "الأبيض");
+  else if (game.isDraw()) t += " • 🤝 تعادل";
   else t += (game.turn() === color ? " • دورك" : " • دور " + (game.turn() === "w" ? "الأبيض" : "الأسود")) + (game.isCheck() ? " • كش!" : "");
   $("status").textContent = t;
 }
@@ -137,6 +172,15 @@ $("chat").onsubmit = function (e) {
   const text = $("msg").value.trim(); if (!text || !color) return;
   send({ type: "chat", name: $("name").value.trim() || (color === "w" ? "الأبيض" : "الأسود"), text: text });
   $("msg").value = "";
+};
+["😀","😂","😎","🤔","😱","😭","😡","👏","👍","🔥","🎉","🤝"].forEach(function (x) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = x;
+  b.onclick = function () { if (color) send({ type: "chat", name: $("name").value.trim() || (color === "w" ? "الأبيض" : "الأسود"), text: x }); };
+  $("emojis").appendChild(b);
+});
+$("full").onclick = function () {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
 };
 $("reset").onclick = function () { if (color && confirm("بدء مباراة جديدة؟")) send({ type: "reset" }); };
 $("invite").onclick = function () {
