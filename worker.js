@@ -15,11 +15,28 @@ button{background:#1f8f6a;border:0}
 #status{text-align:center;min-height:24px}
 .row{display:flex;gap:8px;margin:8px 0}.row input{flex:1;min-width:0}
 #log{height:160px;overflow-y:auto;background:#182a38;border-radius:8px;padding:8px}
+body{background:radial-gradient(circle at top,#1d3b4f,#0b141b 70%);min-height:100vh}
+h1{color:#f0c96a;font-size:23px}
+button{font-weight:700;cursor:pointer}
+.pl{display:flex;justify-content:space-between;align-items:center;background:#142633;border:1px solid #2b465b;border-radius:12px;padding:8px 12px;margin:8px 0}
+.pl.on{border-color:#f0c96a;box-shadow:0 0 10px #f0c96a66}
+.pl small{color:#c9d8e4;font-size:18px;letter-spacing:-2px}
+#board{border:6px solid #5b3d27;border-radius:8px;box-shadow:0 12px 30px #0009;margin:0}
+.l{background:#f0d9b5}.d{background:#b58863}.last{background:#cdd26a}.sel{background:#6ec07a}.chk{background:#e06055}
+.sq{position:relative}.sq i{position:absolute;left:2px;bottom:0;font:700 9px system-ui;color:#3b2a1a}
+.to::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#1c6b3a99}
+#moves{direction:ltr;text-align:left;font-size:13px;white-space:nowrap;overflow-x:auto;background:#142633;border-radius:8px;padding:8px;min-height:18px}
+#log{border:1px solid #2b465b}
+#promo{display:none;justify-content:center;gap:8px;margin:8px 0}#promo button{font-size:30px}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="اسمك"><button id="invite">دعوة صديق</button></div>
 <div id="status">جاري الاتصال...</div>
+<div class="pl" id="top"><b></b><small></small></div>
 <div id="board"></div>
+<div class="pl" id="bot"><b></b><small></small></div>
+<div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
+<div id="moves"></div>
 <div class="row"><button id="reset">مباراة جديدة</button></div>
 <div id="log"></div>
 <form class="row" id="chat"><input id="msg" maxlength="300" placeholder="اكتب رسالة..."><button>إرسال</button></form>
@@ -32,20 +49,21 @@ if (!room) { room = crypto.randomUUID().slice(0, 8); history.replaceState(null, 
 let pid = localStorage.getItem("pid");
 if (!pid) { pid = crypto.randomUUID(); localStorage.setItem("pid", pid); }
 $("name").value = localStorage.getItem("name") || "";
-$("name").onchange = function () { localStorage.setItem("name", $("name").value); };
+$("name").onchange = function () { localStorage.setItem("name", $("name").value); send({ type: "name", name: $("name").value.trim() }); };
 const game = new Chess();
 const icons = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
-let ws, color = null, sel = null, players = 0;
+let ws, color = null, sel = null, players = 0, names = {}, seen = 0, pending = null, audio = null;
 
 function send(o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); else $("status").textContent = "انقطع الاتصال، انتظر..."; }
 function connect() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?room=" + encodeURIComponent(room) + "&pid=" + pid);
   ws.onmessage = function (e) {
     const m = JSON.parse(e.data);
-    if (m.type === "you") color = m.color;
+    if (m.type === "you") { color = m.color; send({ type: "name", name: $("name").value.trim() }); }
     if (m.type === "state") {
       game.reset(); if (m.pgn) game.loadPgn(m.pgn);
-      players = m.players; sel = null;
+      players = m.players; names = m.names || {}; sel = null; pending = null; $("promo").style.display = "none";
+      if (game.history().length > seen) beep(); seen = game.history().length;
       $("log").textContent = ""; m.chat.forEach(addChat);
       draw();
     }
@@ -58,14 +76,32 @@ function addChat(c) {
   d.textContent = c.name + ": " + c.text;
   $("log").appendChild(d); $("log").scrollTop = 1e9;
 }
+function beep() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 440; g.gain.value = 0.08; o.connect(g); g.connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + 0.08);
+}
+document.addEventListener("click", function () { if (!audio && window.AudioContext) audio = new AudioContext(); });
+function card(id, c) {
+  const el = $(id), lost = c === "w" ? "b" : "w";
+  el.querySelector("b").textContent = (c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود"));
+  el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
+  el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
+}
 function draw() {
+  const last = game.history({ verbose: true }).pop();
+  card("top", color === "b" ? "w" : "b"); card("bot", color === "b" ? "b" : "w");
+  $("moves").textContent = game.history().map(function (x, i) { return (i % 2 ? "" : (i / 2 + 1) + ". ") + x; }).join(" ");
+  $("moves").scrollLeft = 1e9;
   const board = $("board"); board.textContent = "";
   const targets = sel ? game.moves({ square: sel, verbose: true }).map(function (m) { return m.to; }) : [];
   for (let i = 0; i < 64; i++) {
     const k = color === "b" ? 63 - i : i, r = Math.floor(k / 8), f = k % 8;
     const name = "abcdefgh"[f] + (8 - r), p = game.get(name), d = document.createElement("div");
-    d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "");
+    d.className = "sq " + ((r + f) % 2 ? "d" : "l") + (sel === name ? " sel" : "") + (targets.includes(name) ? " to" : "") + (last && (last.from === name || last.to === name) ? " last" : "") + (p && p.type === "k" && p.color === game.turn() && game.isCheck() ? " chk" : "");
     if (p) { const s = document.createElement("span"); s.className = p.color; s.textContent = icons[p.type] + "\uFE0E"; d.appendChild(s); }
+    if (i % 8 === 0 || i > 55) { const c = document.createElement("i"); c.textContent = (i > 55 ? name[0] : "") + (i % 8 === 0 ? name[1] : ""); d.appendChild(c); }
     d.onclick = function () { tap(name); };
     board.appendChild(d);
   }
@@ -81,11 +117,21 @@ function tap(sq) {
   const p = game.get(sq);
   if (p && p.color === color) { sel = sq; draw(); return; }
   if (!sel) return;
+  const moves = game.moves({ square: sel, verbose: true }).filter(function (m) { return m.to === sq; });
+  if (!moves.length) return;
+  if (moves[0].promotion) { pending = { from: sel, to: sq }; $("promo").style.display = "flex"; return; }
+  play({ from: sel, to: sq });
+}
+function play(move) {
   const ply = game.history().length;
-  try { game.move({ from: sel, to: sq, promotion: "q" }); } catch (_) { return; }
-  sel = null; draw();
+  try { game.move(move); } catch (_) { return; }
+  sel = null; pending = null; $("promo").style.display = "none"; seen = ply + 1; beep(); draw();
   send({ type: "move", pgn: game.pgn(), ply: ply });
 }
+$("promo").onclick = function (e) {
+  const p = e.target.getAttribute("data-p");
+  if (p && pending) play({ from: pending.from, to: pending.to, promotion: p });
+};
 $("chat").onsubmit = function (e) {
   e.preventDefault();
   const text = $("msg").value.trim(); if (!text || !color) return;
@@ -126,7 +172,7 @@ export class Room {
   broadcast(g) {
     const players = (g.w ? 1 : 0) + (g.b ? 1 : 0);
     for (const ws of this.state.getWebSockets()) {
-      this.send(ws, { type: "state", pgn: g.pgn, chat: g.chat, players });
+      this.send(ws, { type: "state", pgn: g.pgn, chat: g.chat, players, names: g.names || {} });
     }
   }
 
@@ -152,6 +198,11 @@ export class Room {
     let m;
     try { m = JSON.parse(raw); } catch (_) { return; }
     const g = await this.load();
+    if (m.type === "name") {
+      g.names = { ...g.names, [color]: String(m.name || "").slice(0, 20) };
+      await this.state.storage.put("game", g);
+      return this.broadcast(g);
+    }
     if (m.type === "chat") {
       const item = { name: String(m.name || "").slice(0, 20), text: String(m.text || "").slice(0, 300) };
       g.chat = [...g.chat, item].slice(-50);
