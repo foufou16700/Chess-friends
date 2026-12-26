@@ -61,7 +61,7 @@ body.big #full{margin-top:10px}
 .sq i{pointer-events:none}
 .ph{background:#ffffff22;border-radius:10px;padding:10px;cursor:pointer;white-space:nowrap}
 #level{text-align:center;color:#ffe066}
-.pl b{display:flex;align-items:center;gap:6px;min-width:0}.pl img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.pl b{flex-wrap:wrap;display:flex;align-items:center;gap:6px;min-width:0}.pl img{width:38px;height:38px;border-radius:50%;object-fit:cover}
 .l{background:#f0d9b5}.d{background:#b58863}
 body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
 .l.last,.d.last{background:#cdd26a}.l.sel,.d.sel{background:#7fbf7f}.l.chk,.d.chk{background:#d9534f}
@@ -76,26 +76,42 @@ body.blue .l{background:#ebebd3}body.blue .d{background:#4b7398}
 #limit{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:#22304a;color:#fff;border:1px solid #ffffff55;font:inherit}
 .nav{direction:ltr;justify-content:center}.pl u{text-decoration:none;font:700 20px monospace;direction:ltr}
 body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(100vh - 170px))}body.big #board .sq{font-size:min(10.8vw,calc((100vh - 170px) / 9.5))}
+#buy,#logout{width:100%;margin:6px 0}#wallet{font-size:20px;margin:8px 0;color:#ffe066}
+.pl em{font-style:normal;color:#ffe066;white-space:nowrap}
+#help{background:#ffffff1a;border:1px solid #ffffff55;border-radius:14px;padding:12px;margin:8px 0}
+#help[hidden]{display:none}#ranks{padding-inline-start:28px;line-height:1.9}
 </style></head><body><main>
 <h1>♞ شطرنج الأصدقاء</h1>
-<div class="row"><button id="edit" type="button">👤 ملفي</button><button id="invite">🤝 دعوة صديق</button></div>
+<div class="row"><button id="edit" type="button">⚙️ الإعدادات</button><button id="invite">🤝 دعوة صديق</button></div>
 <section id="profile">
-<b>📝 التسجيل</b>
+<b>⚙️ الإعدادات</b>
+<div id="wallet"></div>
+<button id="buy" type="button">🪙 شراء 90 كوين — 5 $ أو 5 €</button>
 <img id="preview" alt="" hidden>
 <div class="row"><label class="ph"><span id="pick">📷 إضافة صورة</span><input id="photo" type="file" accept="image/*" hidden></label><button id="nophoto" type="button" hidden>🗑️ حذف الصورة</button></div>
 <label>الاسم<input id="name" maxlength="20" placeholder="اكتب اسمك"></label>
 <label>البلد<select id="country"></select></label>
 <label>التقييم<input id="rating" type="number" inputmode="numeric" min="100" max="3000"></label>
 <div id="level"></div>
-<button id="save" type="button">✅ حفظ</button>
+<select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
+<button id="save" type="button">✅ دخول وحفظ</button>
+<button id="logout" type="button">🚪 تسجيل الخروج</button>
+</section>
+<button id="how" type="button" style="width:100%;margin:6px 0">📖 طريقة اللعب والرتب</button>
+<section id="help" hidden>
+<b>📖 طريقة اللعب</b>
+<p>🤝 ادعُ صديقك برابط الغرفة، واختر مدة المباراة قبل أول نقلة.</p>
+<p>⭐ كل فوز يمنحك 3 نقاط رتبة. كل 90 نقطة ترفعك رتبة (30 فوزًا).</p>
+<p>🪙 كل خسارة تخصم 3 كوينات. شراء الكوينات اختياري للترفيه، والشراء الحقيقي غير متاح بعد.</p>
+<p>الرتب ونقاطها لا تُشترى، ولا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.</p>
+<ol id="ranks"></ol>
 </section>
 <button id="install" type="button" style="width:100%">📲 تثبيت التطبيق</button>
 <div id="status">جاري الاتصال...</div>
 <select id="limit" aria-label="مدة المباراة"><option value="0">⏳ وقت مفتوح</option><option value="5">⏱️ 5 دقائق</option><option value="10">⏱️ 10 دقائق</option><option value="15">⏱️ 15 دقيقة</option><option value="30">⏱️ 30 دقيقة</option><option value="60">⏱️ 60 دقيقة</option><option value="90">⏱️ 90 دقيقة</option></select>
-<div class="pl" id="top"><b></b><small></small><u></u></div>
-<select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
+<div class="pl" id="top"><b></b><small></small><em></em><u></u></div>
 <div id="board"></div>
-<div class="pl" id="bot"><b></b><small></small><u></u></div>
+<div class="pl" id="bot"><b></b><small></small><em></em><u></u></div>
 <div id="promo"><button data-p="q">♛</button><button data-p="r">♜</button><button data-p="b">♝</button><button data-p="n">♞</button></div>
 <button id="full" type="button">⛶ تكبير الرقعة</button>
 <div class="row nav"><button data-go="start">⏮</button><button data-go="back">◀</button><button data-go="next">▶</button><button data-go="end">⏭</button><button data-go="save">💾 حفظ</button></div>
@@ -126,7 +142,7 @@ $("name").onchange = function () { localStorage.setItem("name", $("name").value)
 const regions = new Intl.DisplayNames(["ar"], { type: "region" });
 function flag(c) { return String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)); }
 $("country").add(new Option("🌍 اختر بلدك", ""));
-"AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW".split(" ").map(function (c) { return { c: c, n: regions.of(c) }; })
+"AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW".split(" ").map(function (c) { return { c: c, n: c === "PS" ? "فلسطين" : regions.of(c) }; })
   .sort(function (a, b) { return a.n.localeCompare(b.n, "ar"); })
   .forEach(function (x) { $("country").add(new Option(flag(x.c) + " " + x.n, flag(x.c))); });
 $("country").value = localStorage.getItem("country") || "";
@@ -147,7 +163,7 @@ function connect() {
     if (m.type === "you") { color = m.color; sendProfile(); }
     if (m.type === "state") {
       game.reset(); if (m.pgn) game.loadPgn(m.pgn);
-      players = m.players; names = m.names || {}; limit = m.limit || 0; times = m.times; running = m.running; timeout = m.timeout; got = Date.now(); flagged = false; view = null; ratings = m.ratings || {}; photos = m.photos || {}; sel = null; pending = null; $("promo").style.display = "none";
+      players = m.players; names = m.names || {}; limit = m.limit || 0; times = m.times; running = m.running; timeout = m.timeout; got = Date.now(); flagged = false; view = null; ratings = m.ratings || {}; photos = m.photos || {}; coins = m.coins || {}; points = m.points || {}; sel = null; pending = null; $("promo").style.display = "none";
       if (game.history().length > seen) beep(); seen = game.history().length;
       $("log").textContent = ""; m.chat.forEach(addChat);
       draw(); rate();
@@ -170,7 +186,12 @@ function beep() {
 document.addEventListener("click", function () { if (!audio && window.AudioContext) audio = new AudioContext(); });
 function levelOf(r) { return r < 1200 ? "مبتدئ" : r < 1600 ? "متوسط" : r < 2000 ? "متقدم" : r < 2200 ? "خبير" : "أستاذ"; }
 let myRating = Number(localStorage.getItem("rating")) || 1200, myPhoto = localStorage.getItem("photo") || "";
-let ratings = {}, photos = {};
+let ratings = {}, photos = {}, coins = {};
+const RANKS = ["🌱 مبتدئ", "♟️ جندي", "🛡️ حارس", "🐘 الفيل", "🏰 القلعة", "⚔️ فارس", "📚 معلم", "🎓 أستاذ", "🎖️ قائد", "⭐ لواء", "📜 وزير", "👑 الملك"];
+function rankOf(pts) { return RANKS[Math.min(11, Math.floor(pts / 90))]; }
+let points = {}, myPoints = Number(localStorage.getItem("points")) || 0;
+let myCoins = localStorage.getItem("coins") === null ? 30 : Number(localStorage.getItem("coins")) || 0;
+function showCoins() { $("wallet").textContent = "🪙 رصيدك: " + myCoins + " كوين • " + rankOf(myPoints) + " (" + myPoints + " نقطة)"; }
 function showPhoto() {
   $("preview").hidden = !myPhoto; $("nophoto").hidden = !myPhoto;
   if (myPhoto) $("preview").src = myPhoto;
@@ -186,8 +207,8 @@ $("save").onclick = function () {
   $("profile").hidden = true; sendProfile();
 };
 showPhoto();
-function showMe() { $("rating").value = myRating; $("level").textContent = "⭐ تقييمك " + myRating + " • " + levelOf(myRating); }
-function sendProfile() { send({ type: "name", name: myName(), rating: myRating, photo: myPhoto }); }
+function showMe() { $("rating").value = myRating; $("level").textContent = "⭐ تقييمك " + myRating; }
+function sendProfile() { send({ type: "name", name: myName(), rating: myRating, photo: myPhoto, coins: myCoins, points: myPoints }); }
 $("rating").onchange = function () {
   myRating = Math.min(3000, Math.max(100, Math.round(Number($("rating").value)) || 1200));
   localStorage.setItem("rating", myRating); showMe(); sendProfile();
@@ -206,16 +227,30 @@ $("photo").onchange = function () {
 };
 function rate() {
   const other = color === "w" ? "b" : "w";
-  if (!color || !ratings[other] || !over()) return;
+  if (!color || players < 2 || !over()) return;
   const id = room + game.pgn();
   if (localStorage.getItem("rated") === id) return;
   localStorage.setItem("rated", id);
+  const lost = timeout ? timeout === color : game.isCheckmate() && game.turn() === color;
+  const won = timeout ? timeout !== color : game.isCheckmate() && game.turn() !== color;
+  if (won) { myPoints += 3; localStorage.setItem("points", myPoints); showCoins(); }
+  if (lost) { myCoins = Math.max(0, myCoins - 3); localStorage.setItem("coins", myCoins); showCoins(); }
+  if (!ratings[other]) return sendProfile();
   const score = timeout ? (timeout === color ? 0 : 1) : game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
   const expected = 1 / (1 + Math.pow(10, (ratings[other] - myRating) / 400));
   myRating = Math.round(myRating + 32 * (score - expected));
   localStorage.setItem("rating", myRating); showMe(); sendProfile();
 }
 showMe();
+showCoins();
+RANKS.forEach(function (name, i) { const li = document.createElement("li"); li.textContent = name + " — " + (i * 90) + " نقطة"; $("ranks").appendChild(li); });
+$("how").onclick = function () { $("help").hidden = !$("help").hidden; };
+$("buy").onclick = function () { alert("الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال."); };
+$("logout").onclick = function () {
+  if (!confirm("تسجيل الخروج من هذا الهاتف؟")) return;
+  ["name", "country", "photo", "registered"].forEach(function (k) { localStorage.removeItem(k); });
+  $("name").value = ""; $("country").value = ""; myPhoto = ""; showPhoto(); sendProfile(); $("profile").hidden = false;
+};
 let view = null, limit = 0, times = null, running = false, timeout = null, got = 0, flagged = false;
 function over() { return !!timeout || game.isGameOver(); }
 function shown() {
@@ -252,7 +287,8 @@ function card(id, c) {
   const who = el.querySelector("b");
   who.textContent = "";
   if (photos[c]) { const im = document.createElement("img"); im.src = photos[c]; im.alt = ""; who.appendChild(im); }
-  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + " • " + levelOf(ratings[c]) + ")" : "")));
+  who.appendChild(document.createTextNode((c === "w" ? "⚪ " : "⚫ ") + (names[c] || (c === "w" ? "الأبيض" : "الأسود")) + (ratings[c] ? " (" + ratings[c] + ")" : "") + (points[c] === undefined ? "" : " " + rankOf(points[c]))));
+  el.querySelector("em").textContent = coins[c] === undefined ? "" : "🪙 " + coins[c];
   el.querySelector("small").textContent = game.history({ verbose: true }).filter(function (m) { return m.color === c && m.captured; }).map(function (m) { return icons[m.captured] + "\uFE0E"; }).join("");
   el.className = "pl" + (players === 2 && game.turn() === c && !game.isGameOver() ? " on" : "");
 }
@@ -375,7 +411,7 @@ export class Room {
   broadcast(g) {
     const players = (g.w ? 1 : 0) + (g.b ? 1 : 0);
     for (const ws of this.state.getWebSockets()) {
-      this.send(ws, { type: "state", limit: g.limit || 0, times: this.timesNow(g), running: !!g.last && !g.timeout, timeout: g.timeout || null, pgn: g.pgn, chat: g.chat, players, names: g.names || {}, ratings: g.ratings || {}, photos: g.photos || {} });
+      this.send(ws, { type: "state", limit: g.limit || 0, times: this.timesNow(g), running: !!g.last && !g.timeout, timeout: g.timeout || null, pgn: g.pgn, chat: g.chat, players, names: g.names || {}, ratings: g.ratings || {}, photos: g.photos || {}, coins: g.coins || {}, points: g.points || {} });
     }
   }
 
@@ -405,6 +441,8 @@ export class Room {
       g.names = { ...g.names, [color]: String(m.name || "").slice(0, 30) };
       const rating = Math.round(Number(m.rating));
       if (rating >= 100 && rating <= 3500) g.ratings = { ...g.ratings, [color]: rating };
+      if (Number.isInteger(m.coins) && m.coins >= 0 && m.coins <= 100000) g.coins = { ...g.coins, [color]: m.coins };
+      if (Number.isInteger(m.points) && m.points >= 0 && m.points <= 100000) g.points = { ...g.points, [color]: m.points };
       const photo = String(m.photo || "");
       if (photo.length < 15000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo)) g.photos = { ...g.photos, [color]: photo };
       else if (m.photo === "" && g.photos) delete g.photos[color];
