@@ -80,7 +80,28 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 .pl em{font-style:normal;color:#ffe066;white-space:nowrap}
 #help{background:#ffffff1a;border:1px solid #ffffff55;border-radius:14px;padding:12px;margin:8px 0}
 #help[hidden]{display:none}#ranks{padding-inline-start:28px;line-height:1.9}
-</style></head><body><main>
+body{background:radial-gradient(circle at 50% 0,#2b2a33,#07070a 70%) fixed}
+h1,h2{color:#f5cd6a}button{background:linear-gradient(135deg,#f7dc8c,#b8862b);color:#1b1305}
+#p1,#p2{display:none;max-width:460px;margin:auto;text-align:center}
+body[data-p="1"] #p1,body[data-p="2"] #p2{display:block}
+body[data-p="1"] main,body[data-p="2"] main,body[data-p="3"] main>*:not(#profile):not(h1),body[data-p="4"] #profile{display:none}
+#p1{height:92vh;position:relative;overflow:hidden;cursor:pointer}
+.brand{font:900 46px Georgia,serif;margin:14px 0;direction:ltr;background:linear-gradient(#fff3c4,#e8b84a 50%,#9a6a16);-webkit-background-clip:text;background-clip:text;color:transparent;transition:transform .8s;position:relative;z-index:2}
+#p1.zoom .brand{transform:translateY(32vh) scale(1.45)}#p1.zoom svg,#p1.zoom p{opacity:0;transition:opacity .6s}
+#p1 svg{position:absolute;bottom:13vh;left:50%;transform:translateX(-50%);height:52vh;z-index:1;filter:drop-shadow(0 0 25px #ffdf9a66)}
+#p1 p{position:absolute;bottom:0;width:100%;color:#f5cd6a;z-index:2}
+.floor{position:absolute;left:-40%;right:-40%;bottom:3vh;height:24vh;background:repeating-conic-gradient(#caa57a 0 25%,#1c1410 0 50%) 0 0/70px 70px;transform:perspective(220px) rotateX(55deg)}
+.smoke{position:absolute;width:190px;height:260px;border-radius:50%;background:#c9d3e833;filter:blur(38px);bottom:22vh;animation:s 7s ease-in-out infinite alternate}
+@keyframes s{to{transform:translate(50px,-90px) scale(1.4);opacity:.4}}
+.card{background:#ffffff12;border:1px solid #c99a3d;border-radius:16px;padding:12px 16px;margin:12px 0}
+#p2 button{width:100%;margin:6px 0;font-size:18px}
+</style></head><body><section id="p1"><div class="brand">Chess Friends</div><div class="smoke" style="left:8%"></div><div class="smoke" style="right:8%;animation-delay:-3s"></div><div class="floor"></div>
+<svg viewBox="0 0 100 190"><defs><linearGradient id="iv"><stop offset="0" stop-color="#8d7a5c"/><stop offset=".4" stop-color="#fffaf0"/><stop offset="1" stop-color="#6e5a3c"/></linearGradient></defs><path fill="url(#iv)" d="M45 4h10v10h10v10H55v10H45V24H35V14h10zM25 40l13 8 12-10 12 10 13-8-9 30H34zM30 72h40v8H30zM40 82h20c0 35 6 55 13 68H27c7-13 13-33 13-68zM22 152h56v10H22zM16 164h68c6 6 6 14 0 20H16c-6-6-6-14 0-20z"/></svg>
+<p>اضغط للدخول</p></section>
+<section id="p2"><h2>📖 طريقة اللعب</h2>
+<div class="card"><h3>♟️ اللعب العادي</h3><p>العب مع صديقك مجانًا مع الدردشة، دون تغيير في الكوينات أو الرتبة.</p><button data-mode="normal">اللعب العادي</button></div>
+<div class="card"><h3>👑 Premium</h3><p>الفوز يضيف 3 كوينات والخسارة تخصم 3. كل 90 كوين رتبة، حتى الملك.</p><button data-mode="premium">لعب Premium</button></div></section>
+<main>
 <h1>♞ شطرنج الأصدقاء</h1>
 <div class="row"><button id="edit" type="button">⚙️ الإعدادات</button><button id="invite">🤝 دعوة صديق</button></div>
 <section id="profile">
@@ -100,6 +121,7 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 <select id="theme" aria-label="شكل الرقعة"><option value="">🟫 رقعة بنية</option><option value="blue">🟦 رقعة زرقاء</option></select>
 <button id="save" type="button">✅ دخول وحفظ</button>
 <button id="logout" type="button">🚪 تسجيل الخروج</button>
+<button id="sure" type="button" hidden style="width:100%">⚠️ اضغط هنا لتأكيد الخروج</button>
 </section>
 <button id="how" type="button" style="width:100%;margin:6px 0">📖 طريقة اللعب والرتب</button>
 <section id="help" hidden>
@@ -129,7 +151,7 @@ body.big main>.pl{display:flex;width:100%}body.big #board{width:min(100vw,calc(1
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 const $ = function (id) { return document.getElementById(id); };
 const LANG = ["en", "fr"].includes(localStorage.getItem("lang")) ? localStorage.getItem("lang") : "ar";
-const WORDS = [["الفائز لا يأخذ كوينات الخاسر. لا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.","The winner does not take the loser’s coins. Coins have no cash value and cannot be withdrawn or transferred.","Le gagnant ne prend pas les pièces du perdant. Les pièces n’ont aucune valeur et ne sont ni retirables ni transférables."],["من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية","Browser menu ⋮ : Install app or Add to Home screen","Menu ⋮ : Installer l’application"],["الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال.","Purchase is not available yet. You will not be charged.","Achat pas encore disponible. Aucun débit."],["ادعُ صديقك برابط الغرفة، واختر مدة المباراة قبل أول نقلة.","Invite a friend with the room link and pick the time before the first move.","Invitez un ami et choisissez la durée avant le premier coup."],["كل فوز يمنحك 3 كوينات، وكل 90 كوين ترفعك رتبة.","Each win gives 3 coins; every 90 coins is a new rank.","Chaque victoire donne 3 pièces ; 90 pièces = un rang."],["شراء الكوينات اختياري. الشراء غير متاح بعد.","Buying coins is optional. Purchase is not available yet.","L’achat de pièces est facultatif. Il n’est pas encore disponible."],["كل خسارة تخصم 3 كوينات، وقد تنزل رتبتك.","Each loss costs 3 coins and may lower your rank.","Chaque défaite coûte 3 pièces et peut baisser votre rang."],["انقطع الاتصال، إعادة المحاولة","Disconnected, retrying","Déconnecté, nouvel essai"],["شراء 90 كوين — 10 $ أو 10 €","Buy 90 coins — $10 or €10","Acheter 90 pièces — 10 $ ou 10 €"],["تسجيل الخروج من هذا الهاتف؟","Sign out on this phone?","Se déconnecter ?"],["📖 طريقة اللعب والرتب","📖 How to play & ranks","📖 Règles et rangs"],["اختر بلدك من القائمة","Choose your country","Choisissez votre pays"],["انقطع الاتصال، انتظر","Disconnected, wait","Déconnecté, patientez"],["مشاركة رابط التطبيق","Share app link","Partager l’application"],["بدء مباراة جديدة؟","Start a new game?","Nouvelle partie ?"],["انتهى الوقت! فاز","Time out! Winner:","Temps écoulé ! Gagnant :"],["اكتب اسمك أولاً","Enter your name first","Entrez votre nom"],["شطرنج الأصدقاء","Chess Friends","Échecs entre amis"],["مراجعة: النقلة","Review: move","Revue : coup"],["تم نسخ الرابط","Link copied","Lien copié"],["تثبيت التطبيق","Install app","Installer"],["بانتظار صديقك","waiting for your friend","en attente de votre ami"],["تبديل الصورة","Change photo","Changer la photo"],["تسجيل الخروج","Sign out","Déconnexion"],["مباراة جديدة","New game","Nouvelle partie"],["تكبير الرقعة","Enlarge board","Agrandir"],["جاري الاتصال","Connecting","Connexion"],["طريقة اللعب","How to play","Comment jouer"],["كش مات! فاز","Checkmate! Winner:","Échec et mat ! Gagnant :"],["إضافة صورة","Add photo","Ajouter une photo"],["حذف الصورة","Remove photo","Supprimer la photo"],["اكتب رسالة","Type a message","Écrivez un message"],["رقعة زرقاء","Blue board","Échiquier bleu"],["أنت الأبيض","You are White","Vous : Blancs"],["أنت الأسود","You are Black","Vous : Noirs"],["الإعدادات","Settings","Réglages"],["دعوة صديق","Invite friend","Inviter un ami"],["اكتب اسمك","Your name","Votre nom"],["اختر بلدك","Choose your country","Votre pays"],["دخول وحفظ","Sign in & save","Entrer et enregistrer"],["رقعة بنية","Brown board","Échiquier brun"],["وقت مفتوح","No time limit","Sans limite"],["أنت متفرج","Spectator","Spectateur"],["التقييم","Rating","Classement"],["التسجيل","Sign up","Inscription"],["الأبيض","White","Blancs"],["الأسود","Black","Noirs"],["رصيدك:","Balance:","Solde :"],["كوينات","coins","pièces"],["تقييمك","Your rating","Votre classement"],["القلعة","Rook","Tour"],["تصغير","Shrink","Réduire"],["إرسال","Send","Envoyer"],["دقائق","minutes","minutes"],["دقيقة","minutes","minutes"],["تعادل","Draw","Nulle"],["الاسم","Name","Nom"],["البلد","Country","Pays"],["مبتدئ","Beginner","Débutant"],["الفيل","Bishop","Fou"],["أستاذ","Professor","Professeur"],["الملك","King","Roi"],["دورك","Your turn","À vous"],["لاعب","Player","Joueur"],["كوين","coins","pièces"],["جندي","Soldier","Soldat"],["حارس","Guard","Garde"],["فارس","Knight","Chevalier"],["معلم","Teacher","Maître"],["قائد","Commander","Commandant"],["لواء","General","Général"],["وزير","Vizier","Vizir"],["دور","Turn:","Au tour :"],["كش!","Check!","Échec !"],["حفظ","Save","Enregistrer"],["من","of","sur"]];
+const WORDS = [["الفائز لا يأخذ كوينات الخاسر. لا قيمة نقدية للكوينات ولا تُسحب ولا تُنقل.","The winner does not take the loser’s coins. Coins have no cash value and cannot be withdrawn or transferred.","Le gagnant ne prend pas les pièces du perdant. Les pièces n’ont aucune valeur et ne sont ni retirables ni transférables."],["من قائمة المتصفح ⋮ اختر: تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية","Browser menu ⋮ : Install app or Add to Home screen","Menu ⋮ : Installer l’application"],["العب مع صديقك مجانًا مع الدردشة، دون تغيير في الكوينات أو الرتبة.","Play free with a friend and chat; coins and rank do not change.","Jouez gratuitement avec un ami ; pièces et rang ne changent pas."],["الفوز يضيف 3 كوينات والخسارة تخصم 3. كل 90 كوين رتبة، حتى الملك.","A win adds 3 coins, a loss takes 3. Every 90 coins is a rank, up to King.","Victoire +3 pièces, défaite −3. 90 pièces par rang, jusqu’au Roi."],["الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال.","Purchase is not available yet. You will not be charged.","Achat pas encore disponible. Aucun débit."],["ادعُ صديقك برابط الغرفة، واختر مدة المباراة قبل أول نقلة.","Invite a friend with the room link and pick the time before the first move.","Invitez un ami et choisissez la durée avant le premier coup."],["كل فوز يمنحك 3 كوينات، وكل 90 كوين ترفعك رتبة.","Each win gives 3 coins; every 90 coins is a new rank.","Chaque victoire donne 3 pièces ; 90 pièces = un rang."],["شراء الكوينات اختياري. الشراء غير متاح بعد.","Buying coins is optional. Purchase is not available yet.","L’achat de pièces est facultatif. Il n’est pas encore disponible."],["كل خسارة تخصم 3 كوينات، وقد تنزل رتبتك.","Each loss costs 3 coins and may lower your rank.","Chaque défaite coûte 3 pièces et peut baisser votre rang."],["انقطع الاتصال، إعادة المحاولة","Disconnected, retrying","Déconnecté, nouvel essai"],["شراء 90 كوين — 10 $ أو 10 €","Buy 90 coins — $10 or €10","Acheter 90 pièces — 10 $ ou 10 €"],["تسجيل الخروج من هذا الهاتف؟","Sign out on this phone?","Se déconnecter ?"],["اضغط هنا لتأكيد الخروج","Tap to confirm sign out","Confirmer la déconnexion"],["📖 طريقة اللعب والرتب","📖 How to play & ranks","📖 Règles et rangs"],["اختر بلدك من القائمة","Choose your country","Choisissez votre pays"],["انقطع الاتصال، انتظر","Disconnected, wait","Déconnecté, patientez"],["مشاركة رابط التطبيق","Share app link","Partager l’application"],["بدء مباراة جديدة؟","Start a new game?","Nouvelle partie ?"],["انتهى الوقت! فاز","Time out! Winner:","Temps écoulé ! Gagnant :"],["اكتب اسمك أولاً","Enter your name first","Entrez votre nom"],["شطرنج الأصدقاء","Chess Friends","Échecs entre amis"],["مراجعة: النقلة","Review: move","Revue : coup"],["تم نسخ الرابط","Link copied","Lien copié"],["تثبيت التطبيق","Install app","Installer"],["بانتظار صديقك","waiting for your friend","en attente de votre ami"],["تبديل الصورة","Change photo","Changer la photo"],["تسجيل الخروج","Sign out","Déconnexion"],["مباراة جديدة","New game","Nouvelle partie"],["تكبير الرقعة","Enlarge board","Agrandir"],["جاري الاتصال","Connecting","Connexion"],["اللعب العادي","Normal play","Partie normale"],["طريقة اللعب","How to play","Comment jouer"],["كش مات! فاز","Checkmate! Winner:","Échec et mat ! Gagnant :"],["اضغط للدخول","Tap to enter","Touchez pour entrer"],["لعب Premium","Premium play","Partie Premium"],["إضافة صورة","Add photo","Ajouter une photo"],["حذف الصورة","Remove photo","Supprimer la photo"],["اكتب رسالة","Type a message","Écrivez un message"],["رقعة زرقاء","Blue board","Échiquier bleu"],["أنت الأبيض","You are White","Vous : Blancs"],["أنت الأسود","You are Black","Vous : Noirs"],["الإعدادات","Settings","Réglages"],["دعوة صديق","Invite friend","Inviter un ami"],["اكتب اسمك","Your name","Votre nom"],["اختر بلدك","Choose your country","Votre pays"],["دخول وحفظ","Sign in & save","Entrer et enregistrer"],["رقعة بنية","Brown board","Échiquier brun"],["وقت مفتوح","No time limit","Sans limite"],["أنت متفرج","Spectator","Spectateur"],["التقييم","Rating","Classement"],["التسجيل","Sign up","Inscription"],["الأبيض","White","Blancs"],["الأسود","Black","Noirs"],["رصيدك:","Balance:","Solde :"],["كوينات","coins","pièces"],["تقييمك","Your rating","Votre classement"],["القلعة","Rook","Tour"],["تصغير","Shrink","Réduire"],["إرسال","Send","Envoyer"],["دقائق","minutes","minutes"],["دقيقة","minutes","minutes"],["تعادل","Draw","Nulle"],["الاسم","Name","Nom"],["البلد","Country","Pays"],["مبتدئ","Beginner","Débutant"],["الفيل","Bishop","Fou"],["أستاذ","Professor","Professeur"],["الملك","King","Roi"],["دورك","Your turn","À vous"],["لاعب","Player","Joueur"],["كوين","coins","pièces"],["جندي","Soldier","Soldat"],["حارس","Guard","Garde"],["فارس","Knight","Chevalier"],["معلم","Teacher","Maître"],["قائد","Commander","Commandant"],["لواء","General","Général"],["وزير","Vizier","Vizir"],["دور","Turn:","Au tour :"],["كش!","Check!","Échec !"],["حفظ","Save","Enregistrer"],["من","of","sur"]];
 function tr(text) {
   if (LANG === "ar" || !/[\u0600-\u06FF]/.test(text)) return text;
   WORDS.forEach(function (w) { text = text.split(w[0]).join(w[LANG === "en" ? 1 : 2]); });
@@ -229,12 +251,12 @@ function showPhoto() {
 }
 $("nophoto").onclick = function () { myPhoto = ""; localStorage.removeItem("photo"); showPhoto(); sendProfile(); };
 $("profile").hidden = !!localStorage.getItem("registered");
-$("edit").onclick = function () { $("profile").hidden = !$("profile").hidden; };
+$("edit").onclick = function () { go(3); };
 $("save").onclick = function () {
   if (!$("name").value.trim()) { alert("اكتب اسمك أولاً"); return; }
   if (!$("country").value) { alert("اختر بلدك من القائمة"); return; }
   localStorage.setItem("name", $("name").value); localStorage.setItem("registered", "1");
-  $("profile").hidden = true; sendProfile();
+  go(4); sendProfile();
 };
 showPhoto();
 function showMe() { $("rating").value = myRating; $("level").textContent = "⭐ تقييمك " + myRating; }
@@ -263,8 +285,9 @@ function rate() {
   localStorage.setItem("rated", id);
   const lost = timeout ? timeout === color : game.isCheckmate() && game.turn() === color;
   const won = timeout ? timeout !== color : game.isCheckmate() && game.turn() !== color;
-  if (won) { myCoins += 3; localStorage.setItem("coins", myCoins); showCoins(); }
-  if (lost) { myCoins = Math.max(0, myCoins - 3); localStorage.setItem("coins", myCoins); showCoins(); }
+  const premium = localStorage.getItem("mode") === "premium";
+  if (premium && won) { myCoins += 3; localStorage.setItem("coins", myCoins); showCoins(); }
+  if (premium && lost) { myCoins = Math.max(0, myCoins - 3); localStorage.setItem("coins", myCoins); showCoins(); }
   if (!ratings[other]) return sendProfile();
   const score = timeout ? (timeout === color ? 0 : 1) : game.isCheckmate() ? (game.turn() === color ? 0 : 1) : 0.5;
   const expected = 1 / (1 + Math.pow(10, (ratings[other] - myRating) / 400));
@@ -276,11 +299,16 @@ showCoins();
 RANKS.forEach(function (name, i) { const li = document.createElement("li"); li.textContent = name + " — " + (i * 90) + " كوين"; $("ranks").appendChild(li); });
 $("how").onclick = function () { $("help").hidden = !$("help").hidden; };
 $("buy").onclick = function () { alert("الشراء غير متاح بعد: لم تُربط بوابة دفع. لن يُخصم منك أي مال."); };
-$("logout").onclick = function () {
-  if (!confirm("تسجيل الخروج من هذا الهاتف؟")) return;
-  ["name", "country", "photo", "registered"].forEach(function (k) { localStorage.removeItem(k); });
-  $("name").value = ""; $("country").value = ""; myPhoto = ""; showPhoto(); sendProfile(); $("profile").hidden = false;
+function go(n) { document.body.dataset.p = n; sessionStorage.setItem("page", n); scrollTo(0, 0); }
+$("profile").hidden = false;
+$("p1").onclick = function () { $("p1").classList.add("zoom"); setTimeout(function () { $("p1").classList.remove("zoom"); go(2); }, 1200); };
+$("p2").onclick = function (e) { const m = e.target.getAttribute("data-mode"); if (m) { localStorage.setItem("mode", m); go(3); } };
+$("logout").onclick = function () { $("sure").hidden = !$("sure").hidden; };
+$("sure").onclick = function () {
+  ["name", "country", "photo", "registered", "mode"].forEach(function (k) { localStorage.removeItem(k); });
+  $("name").value = ""; $("country").value = ""; myPhoto = ""; showPhoto(); sendProfile(); $("sure").hidden = true; go(1);
 };
+go(sessionStorage.getItem("page") || 1);
 let view = null, limit = 0, times = null, running = false, timeout = null, got = 0, flagged = false;
 function over() { return !!timeout || game.isGameOver(); }
 function shown() {
